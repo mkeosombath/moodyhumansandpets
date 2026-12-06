@@ -146,6 +146,11 @@
   .modal h2 { font-family: var(--display); font-weight: 400; font-size: 44px; }
   .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
   .modal .chip { padding: 10px 18px; font-size: 15px; }
+  /* Long modals: keep Save / Cancel pinned to the bottom while the list scrolls */
+  .modal-actions.sticky {
+    position: sticky; bottom: -24px; background: var(--card);
+    margin: 18px -24px -24px; padding: 14px 24px 24px; border-top: 1px solid var(--line);
+  }
   .danger { color: #A8424F; }
 
 </style>
@@ -349,7 +354,7 @@
     <p class="muted" id="careEditHint" style="font-size:15px;line-height:1.5"></p>
     <div id="routineList"></div>
     <button class="add-routine" id="addRoutine">+ Add a routine</button>
-    <div class="modal-actions">
+    <div class="modal-actions sticky">
       <button class="btn" id="saveRoutines">Save</button>
       <button class="btn ghost" id="cancelRoutines">Cancel</button>
     </div>
@@ -368,7 +373,7 @@
      profile: { name, pet, petType },
      entries: { "2026-12-06": { me: 1-5, pet: 1-5, q: "question", a: "answer", updatedAt } },
      recentQ: [ "recently asked questions…" ],
-     routines: [ { id, name, cadence, since } ],   // care to-dos (see "Care to-dos" below)
+     routines: [ { id, name, cadence, since, past? } ],   // care to-dos (see "Care to-dos" below)
      care: { "2026-12-06": { routineId: completedAtMs } }
    }
    ============================================================ */
@@ -476,8 +481,16 @@ function defaultRoutines() {
   ];
 }
 
+// Which schedule applied on a given day. When you change how often a to-do repeats,
+// the old schedule is kept in `r.past` ({ cadence, until }), so earlier days keep their history.
+function cadenceOn(r, key) {
+  for (const p of r.past || []) if (key < p.until) return p.cadence;
+  return r.cadence;
+}
+
 function isDue(r, key) {
-  const c = r.cadence;
+  if (key < r.since) return false; // the to-do didn't exist yet
+  const c = cadenceOn(r, key);
   if (c.kind === 'daily') return true;
   if (c.kind === 'everyOtherDay') return ((daysBetween(c.anchor, key) % 2) + 2) % 2 === 0;
   if (c.kind === 'days') return c.weekdays.includes(fromKey(key).getDay());
@@ -726,15 +739,20 @@ function renderCare(focusId) {
 
     const text = document.createElement('div');
     text.className = 'care-text';
-    text.innerHTML = `<div class="care-name">${esc(r.name)}</div><div class="care-cadence">${esc(cadenceLabel(r.cadence))}</div>`;
+    text.innerHTML = `<div class="care-name">${esc(r.name)}</div><div class="care-cadence">${esc(cadenceLabel(cadenceOn(r, key)))}</div>`;
 
     const badge = document.createElement('span');
     if (checked) { badge.className = 'badge done'; badge.textContent = 'Done'; }
     else if (due) { badge.className = 'badge due'; badge.textContent = 'Due'; }
     else {
-      const n = nextDue(r, key);
       badge.className = 'badge next';
-      badge.textContent = n ? `Next ${DAYS[fromKey(n).getDay()]}` : 'Not due';
+      if (key < r.since) {
+        const s = fromKey(r.since);
+        badge.textContent = `Added ${MONTHS[s.getMonth()]} ${s.getDate()}`;
+      } else {
+        const n = nextDue(r, key);
+        badge.textContent = n ? `Next ${DAYS[fromKey(n).getDay()]}` : 'Not due';
+      }
     }
 
     li.append(btn, text, badge);
@@ -852,6 +870,17 @@ function saveRoutines() {
   }
   const noDays = routines.find((r) => r.cadence.kind === 'days' && !r.cadence.weekdays.length);
   if (noDays) return toast(`Pick at least one day for ${noDays.name}`);
+  // If a schedule changed, keep the old one for the days before today so streaks don't rewrite history.
+  const today = todayKey();
+  routines.forEach((r) => {
+    const saved = state.routines.find((s) => s.id === r.id);
+    if (!saved || JSON.stringify(saved.cadence) === JSON.stringify(r.cadence) || today <= r.since) return;
+    const past = r.past || [];
+    // Already changed earlier today: the schedule before today is already saved.
+    if (!past.length || past[past.length - 1].until !== today) {
+      r.past = [...past, { cadence: saved.cadence, until: today }];
+    }
+  });
   state.routines = routines;
   persist();
   closeCareEditor();
@@ -873,7 +902,7 @@ function careStatus(r, key, tKey) {
   if (isDone(r, key)) return 'done';
   const due = isDue(r, key);
   if (key >= tKey) return due ? 'upcoming' : 'notDue';
-  return due && key >= r.since ? 'missed' : 'notDue';
+  return due ? 'missed' : 'notDue'; // isDue() is already false before the to-do existed
 }
 const STATUS_LABEL = { done: 'Done', missed: 'Missed', notDue: 'Not due', upcoming: 'Coming up' };
 
