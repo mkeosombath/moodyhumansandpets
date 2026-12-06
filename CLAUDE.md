@@ -1,0 +1,74 @@
+# CLAUDE.md: Moodmates
+
+Context for Claude Code. Read this at the start of every session.
+
+## Who we are
+
+We're two product designers building our first "vibe coded" project together. The goal is to learn the full process, from idea to code to GitHub to a live website, and to end up with something fun we actually use.
+
+**How to work with us:**
+- We're comfortable with design and new to code and git. Explain what you're doing in plain language, especially git, hosting, and anything in the terminal.
+- Make small, reviewable changes. Before a big change, briefly say the plan and wait for a go-ahead.
+- After a visual change, tell us what to look at in the browser.
+- We care a lot about visual polish and interaction details, so treat design feedback as seriously as bugs.
+
+## The product
+
+**Moodmates** is a daily mood log for you and your pet.
+
+- Each day, you log **your mood and your pet's mood** (5 levels: 1 Rough, 2 Meh, 3 Okay, 4 Good, 5 Great).
+- Then you answer **one question**, matched to how the day went (see "Question decks").
+- The **year view** shows each day as a **split square**: your mood on the top-left, your pet's on the bottom-right. Tap a day to see the details or edit it.
+- **"In sync"** means the two moods are within one step of each other. There's a sync score per month and for the year.
+- First-run setup is a **two-step flow**: your name, then pet name and type (dog, cat, bunny, or other). Pet type changes the ears on the mood faces.
+- Settings include renaming, pet type, **download backup** and **restore backup** (JSON), and erase everything.
+
+### Decisions we've made
+- **Solo version first.** There's no backend yet. Data lives in the browser's localStorage, so each visitor gets their own private log.
+- **Friends view comes later** as a "shared circle": you create a circle, share a code, and friends join. It'll probably use Supabase. **Privacy rule for that:** sharing is opt-in, and by default friends see mood colors only, never journal answers.
+- Keep it a **single `index.html` file** (plain HTML, CSS and JS, no framework, no build step) until it genuinely gets hard to manage. If we outgrow it, propose a split and wait for our OK.
+
+## Code map (`index.html`)
+
+- **Storage:** localStorage key `moodmates:v1`. The `load()` and `persist()` functions are wrapped in try/catch, and a banner shows if saving fails.
+- **Data shape.** Don't change it without a migration, or existing entries will break:
+  ```
+  {
+    profile: { name, pet, petType },          // petType: dog | cat | bunny | other
+    entries: { "YYYY-MM-DD": { me: 1-5, pet: 1-5, q, a, updatedAt } },
+    recentQ: [ ...last 12 questions asked, to avoid repeats ]
+  }
+  ```
+  Date keys use the **local** date (`toKey()`), not UTC.
+- **Question decks:** the `QUESTIONS` object has four decks: `low` (average mood ≤ 2), `mid`, `high` (average ≥ 4), and `split` (moods 3+ steps apart). `{pet}` and `{name}` are filled in by `fill()`. A question is picked once both moods are chosen. If the vibe changes before anything's written, it swaps automatically. Users can shuffle.
+- **Faces:** `face(level, isPet)` draws inline SVG line faces. Pets get ears by `petType`.
+- **Views:** setup (`#setup`), today (`#todayView`), year (`#yearView`), settings modal (`#settings`).
+- Any user text that goes into innerHTML must go through `esc()`.
+
+## Visual direction
+
+The style matches our earlier onboarding work: calm, editorial and warm.
+
+- Background `#FAF6F1`, cards white with a **1px border** `#E6DDD3`, **no shadows**, 24px radius.
+- **Headlines:** Instrument Serif (a condensed serif), large. **Body:** Inter. Both load from jsDelivr (Fontsource).
+- **Primary action:** raspberry `#B84E6B`, a full-width pill button.
+- **Chips:** pill outlines. The selected chip is filled ink `#231F20`.
+- **Stepped flows** have a back chevron, "Step X of Y," and progress bars (filled ones in raspberry).
+- **Mood palette** (pastel, cool → warm): `--m1 #B9CBE4`, `--m2 #D4C9EE`, `--m3 #E8D9C8`, `--m4 #F2DA9E`, `--m5 #E9B9C7`.
+- All colors and fonts are CSS variables at the top of `<style>`. Change them there, not inline.
+
+## Workflow
+
+- We both work in this GitHub repo. **Work on a branch** (e.g. `year-filters`) and open a pull request into `main`. Don't commit straight to `main` unless we say so.
+- Write clear commit messages and tell us what you committed.
+- Hosting is a static host (Netlify, Vercel, or GitHub Pages) that deploys `main` automatically. Pull requests get **preview links**, which we use for design review.
+- To test locally, open `index.html` in a browser. To test with the fonts loading properly, run a local server: `python3 -m http.server` then visit `http://localhost:8000`.
+
+## Roadmap
+
+- [x] MVP: two-step setup, daily log, question decks, year view, sync score, backup and restore
+- [ ] Get it hosted (GitHub repo → Netlify, Vercel or GitHub Pages)
+- [ ] Photos on entries
+- [ ] Year view filters (just you, just your pet, only in-sync days)
+- [ ] "On this day last year" memories
+- [ ] Shared circle with friends (Supabase; opt-in, moods only by default)

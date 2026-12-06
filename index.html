@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Moodmates · a mood log for you and your pet</title>
+<style>
+  @import url("https://cdn.jsdelivr.net/npm/@fontsource/instrument-serif@5/index.css");
+  @import url("https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css");
+  @import url("https://cdn.jsdelivr.net/npm/@fontsource/inter@5/500.css");
+  @import url("https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css");
+
+  :root {
+    --bg: #FAF6F1;
+    --card: #FFFFFF;
+    --ink: #231F20;
+    --muted: #8A817C;
+    --line: #E6DDD3;
+    --track: #DDD5CC;
+    --empty: #EFE8DF;
+    --accent: #B84E6B;
+    --accent-ink: #FFFFFF;
+    /* mood scale: 1 rough → 5 great (pastels, cool → warm) */
+    --m1: #B9CBE4;
+    --m2: #D4C9EE;
+    --m3: #E8D9C8;
+    --m4: #F2DA9E;
+    --m5: #E9B9C7;
+    --radius: 24px;
+    --display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    font-size: 16px;
+  }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 20px 64px; }
+  .display { font-family: var(--display); font-weight: 400; letter-spacing: -0.01em; line-height: 1.02; }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 28px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 30px; }
+  .brand .logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--m5) 50%, var(--m1) 50%); border: 1px solid var(--ink); }
+  nav { display: flex; gap: 8px; align-items: center; }
+  .tabs { display: flex; gap: 8px; }
+  .tab {
+    border: 1px solid var(--line); background: transparent; padding: 9px 20px; border-radius: 999px;
+    font-weight: 500;
+  }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .icon-btn {
+    border: 1px solid var(--line); background: transparent; width: 42px; height: 42px;
+    border-radius: 999px; display: grid; place-items: center; padding: 0;
+  }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .icon-btn:disabled { opacity: .35; cursor: default; }
+
+  .card {
+    background: var(--card); border-radius: var(--radius); padding: 24px;
+    border: 1px solid var(--line);
+  }
+  h1, h2, h3 { margin: 0; }
+  .muted { color: var(--muted); }
+  .hidden { display: none !important; }
+
+  /* Buttons */
+  .btn {
+    border: 0; background: var(--accent); color: var(--accent-ink);
+    padding: 16px 28px; border-radius: 999px; font-weight: 600; font-size: 17px;
+    transition: filter .15s ease, opacity .15s;
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; filter: none; }
+  .btn.block { width: 100%; padding: 20px; font-size: 19px; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  .link-btn { border: 0; background: none; color: var(--muted); font-weight: 500; padding: 6px 0; display: inline-flex; align-items: center; gap: 6px; }
+  .link-btn:hover { color: var(--ink); }
+
+  /* Fields + chips */
+  .field { display: flex; flex-direction: column; gap: 10px; margin: 22px 0; }
+  .field label, .label { font-weight: 500; font-size: 17px; }
+  .field input, .field select {
+    border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px; background: var(--card); font-size: 17px;
+  }
+  .field input::placeholder { color: #A39A94; }
+  .field input:focus, .field select:focus, textarea:focus { outline: none; border: 1.5px solid var(--ink); }
+  .hint { font-size: 15px; color: var(--muted); margin: -2px 0 0; }
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 13px 24px; font-size: 17px;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  /* Setup (stepped, like onboarding) */
+  .setup { max-width: 480px; margin: 0 auto; min-height: calc(100vh - 88px); display: flex; flex-direction: column; }
+  .step-top { display: flex; align-items: center; justify-content: space-between; height: 44px; margin: 20px 0 18px; }
+  .back { border: 0; background: none; padding: 6px; margin-left: -6px; }
+  .back svg { width: 24px; height: 24px; }
+  .step-count { color: var(--muted); font-size: 17px; }
+  .progress { display: flex; gap: 10px; margin-bottom: 36px; }
+  .progress span { flex: 1; height: 4px; border-radius: 4px; background: var(--track); transition: background .25s; }
+  .progress span.on { background: var(--accent); }
+  .setup h1 { font-size: 54px; margin-bottom: 8px; }
+  .setup-foot { margin-top: auto; padding-top: 32px; }
+
+  /* Today */
+  .date-row { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+  .date-row input {
+    border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 10px 16px;
+  }
+  .date-label { font-size: 56px; margin-bottom: 14px; }
+
+  .pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 680px) { .pickers { grid-template-columns: 1fr; } .date-label { font-size: 46px; } }
+  .picker h3 { font-size: 17px; font-weight: 500; margin-bottom: 16px; }
+  .faces { display: flex; justify-content: space-between; gap: 4px; }
+  .face-btn {
+    border: 1px solid transparent; background: none; padding: 8px 2px 10px; border-radius: 18px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1;
+    font-size: 13px; color: var(--muted);
+    transition: background .15s, border-color .15s;
+  }
+  .face-btn svg { width: 100%; max-width: 52px; height: auto; transition: transform .15s ease; }
+  .face-btn:hover svg { transform: scale(1.06); }
+  .face-btn[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 500; }
+
+  .question { margin-top: 16px; }
+  .q-eyebrow { font-size: 15px; color: var(--muted); margin-bottom: 10px; }
+  .q-text { font-family: var(--display); font-size: 36px; line-height: 1.08; margin: 0 0 18px; }
+  textarea {
+    width: 100%; min-height: 110px; resize: vertical; border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px 20px; background: var(--bg); line-height: 1.5; font-size: 16px;
+  }
+  .q-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 22px; flex-wrap: wrap; }
+  .today-square { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+  .square-lg { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(35,31,32,.25); }
+  .saved-note { font-size: 14px; color: var(--muted); text-align: center; margin-top: 12px; min-height: 1em; }
+
+  /* Year */
+  .year-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .year-head h2 { font-family: var(--display); font-weight: 400; font-size: 56px; line-height: 1; }
+  .year-nav { display: flex; gap: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 680px) { .stats { grid-template-columns: 1fr; } }
+  .stat { padding: 18px 22px; }
+  .stat .k { font-size: 15px; color: var(--muted); }
+  .stat .v { font-family: var(--display); font-size: 44px; line-height: 1.1; margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+  .stat .v svg { width: 40px; height: 40px; }
+
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-bottom: 18px; font-size: 14px; color: var(--muted); }
+  .legend .scale { display: flex; gap: 5px; align-items: center; }
+  .legend .sw { width: 16px; height: 16px; border-radius: 5px; }
+  .legend .how { display: flex; align-items: center; gap: 8px; }
+
+  .grid-scroll { overflow-x: auto; padding-bottom: 6px; }
+  .year-grid { display: grid; grid-template-columns: 34px repeat(31, 18px) 44px; gap: 3px; align-items: center; min-width: max-content; }
+  .m-label { font-size: 13px; color: var(--muted); }
+  .m-sync { font-size: 13px; color: var(--muted); text-align: right; }
+  .day-head { font-size: 10px; color: var(--muted); text-align: center; }
+  .cell {
+    width: 18px; height: 18px; border-radius: 5px; border: 0; padding: 0;
+    background: var(--empty);
+    transition: transform .1s ease;
+  }
+  .cell.logged { box-shadow: inset 0 0 0 1px rgba(35,31,32,.18); }
+  .cell.future { opacity: .45; cursor: default; }
+  .cell.today { outline: 1.5px solid var(--accent); outline-offset: 2px; }
+  .cell.selected { transform: scale(1.35); z-index: 1; position: relative; box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .cell:not(.future):hover { transform: scale(1.25); }
+  .cell.blank { visibility: hidden; }
+
+  .detail { margin-top: 16px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 560px) { .detail { grid-template-columns: 1fr; } }
+  .detail-moods { display: flex; gap: 14px; }
+  .detail-mood { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .detail-mood svg { width: 58px; height: 58px; }
+  .detail h3 { font-size: 15px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+  .detail .q { font-family: var(--display); font-size: 30px; line-height: 1.1; }
+  .detail .answer { margin: 10px 0 16px; line-height: 1.55; white-space: pre-wrap; }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(35,31,32,.35); display: grid; place-items: center; padding: 18px; z-index: 20; }
+  .modal { max-width: 460px; width: 100%; max-height: 92vh; overflow: auto; }
+  .modal h2 { font-family: var(--display); font-weight: 400; font-size: 44px; }
+  .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .modal .chip { padding: 10px 18px; font-size: 15px; }
+  .danger { color: #A8424F; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: var(--bg); padding: 13px 22px; border-radius: 999px; font-weight: 500;
+    opacity: 0; transition: all .25s ease; pointer-events: none; z-index: 30;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .banner { background: #F6E3E8; border-radius: 16px; padding: 12px 16px; font-size: 15px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="storageWarning" class="banner hidden">Heads up: this browser isn't letting the app save, so entries will disappear when you close the page.</div>
+
+  <!-- Setup (first run) -->
+  <section id="setup" class="setup hidden">
+    <div class="step-top">
+      <button class="back" id="setupBack" aria-label="Back" style="visibility:hidden">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <span class="step-count" id="stepCount">Step 1 of 2</span>
+    </div>
+    <div class="progress"><span class="on" id="prog1"></span><span id="prog2"></span></div>
+
+    <div id="setupStep1">
+      <h1 class="display">Who's checking in?</h1>
+      <div class="field">
+        <label for="setupName">Your name</label>
+        <input id="setupName" placeholder="Sam…" autocomplete="given-name" />
+      </div>
+      <p class="hint">Each day you'll log your mood and your pet's, then answer one little question.</p>
+    </div>
+
+    <div id="setupStep2" class="hidden">
+      <h1 class="display">Who's your sidekick?</h1>
+      <div class="field">
+        <label for="setupPet">Pet's name</label>
+        <input id="setupPet" placeholder="Mochi…" />
+      </div>
+      <div class="label" style="margin-bottom:12px">They're a…</div>
+      <div class="chips" id="setupTypes"></div>
+    </div>
+
+    <div class="setup-foot"><button class="btn block" id="setupGo" disabled>Next</button></div>
+  </section>
+
+  <!-- Main app -->
+  <div id="app" class="hidden">
+    <header>
+      <div class="brand"><span class="logo" aria-hidden="true"></span>Moodmates</div>
+      <nav>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="today" aria-selected="true">Today</button>
+          <button class="tab" role="tab" data-tab="year" aria-selected="false">Year</button>
+        </div>
+        <button class="icon-btn" id="openSettings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Today -->
+    <section id="todayView">
+      <h1 class="date-label display" id="dateLabel"></h1>
+      <div class="date-row">
+        <button class="icon-btn" id="prevDay" aria-label="Previous day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <input type="date" id="datePick" />
+        <button class="icon-btn" id="nextDay" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+
+      <div class="pickers">
+        <div class="card picker">
+          <h3 id="meTitle">How are you?</h3>
+          <div class="faces" id="meFaces"></div>
+        </div>
+        <div class="card picker">
+          <h3 id="petTitle">How's your pet?</h3>
+          <div class="faces" id="petFaces"></div>
+        </div>
+      </div>
+
+      <div class="card question hidden" id="questionCard">
+        <div class="q-eyebrow">Today's question</div>
+        <p class="q-text" id="qText"></p>
+        <textarea id="answer" placeholder="Write as much or as little as you like…"></textarea>
+        <div class="q-row">
+          <div class="today-square">
+            <div class="square-lg" id="todaySquare"></div>
+            <span id="squareCaption" class="muted"></span>
+          </div>
+          <button class="link-btn" id="shuffleQ">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+            Different question
+          </button>
+        </div>
+        <button class="btn block" id="saveBtn">Save today</button>
+        <div class="saved-note" id="savedNote"></div>
+      </div>
+    </section>
+
+    <!-- Year -->
+    <section id="yearView" class="hidden">
+      <div class="year-head">
+        <h2 id="yearTitle"></h2>
+        <div class="year-nav">
+          <button class="icon-btn" id="prevYear" aria-label="Previous year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="icon-btn" id="nextYear" aria-label="Next year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="card stat"><div class="k">Days logged</div><div class="v" id="statDays">0</div></div>
+        <div class="card stat"><div class="k" id="statSyncLabel">In sync</div><div class="v" id="statSync">—</div></div>
+        <div class="card stat"><div class="k">Most common moods</div><div class="v" id="statCommon">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="legend">
+          <div class="scale" aria-label="Mood scale from rough to great">
+            <span>Rough</span>
+            <span class="sw" style="background:var(--m1)"></span>
+            <span class="sw" style="background:var(--m2)"></span>
+            <span class="sw" style="background:var(--m3)"></span>
+            <span class="sw" style="background:var(--m4)"></span>
+            <span class="sw" style="background:var(--m5)"></span>
+            <span>Great</span>
+          </div>
+          <div class="how">
+            <span class="sw" style="width:22px;height:22px;border-radius:5px;background:linear-gradient(135deg,var(--m5) 50%,var(--m2) 50%);box-shadow:inset 0 0 0 1.5px rgba(42,34,48,.55)"></span>
+            <span id="legendHow">Top-left: you · Bottom-right: your pet</span>
+          </div>
+        </div>
+        <div class="grid-scroll"><div class="year-grid" id="yearGrid"></div></div>
+      </div>
+
+      <div class="card detail hidden" id="detail"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="modal-bg hidden" id="settings">
+  <div class="card modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Settings</h2>
+    <div class="field">
+      <label for="setName">Your name</label>
+      <input id="setName" />
+    </div>
+    <div class="field">
+      <label for="setPet">Your pet's name</label>
+      <input id="setPet" />
+    </div>
+    <div class="field">
+      <label>Pet type</label>
+      <div class="chips" id="setTypes"></div>
+    </div>
+    <p class="muted" style="font-size:14px">Your entries are saved in this browser only. Download a backup now and then so you don't lose them.</p>
+    <div class="modal-actions">
+      <button class="btn" id="saveSettings">Save</button>
+      <button class="btn ghost" id="exportBtn">Download backup</button>
+      <button class="btn ghost" id="importBtn">Restore backup</button>
+      <input type="file" id="importFile" accept="application/json" class="hidden" />
+    </div>
+    <div class="modal-actions">
+      <button class="link-btn" id="closeSettings">Close</button>
+      <button class="link-btn danger" id="resetBtn">Erase everything</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   Moodmates — a daily mood log for you and your pet.
+   All data lives in localStorage under STORAGE_KEY.
+
+   Data shape (kept simple so a database can be added later):
+   {
+     profile: { name, pet, petType },
+     entries: { "2026-12-06": { me: 1-5, pet: 1-5, q: "question", a: "answer", updatedAt } },
+     recentQ: [ "recently asked questions…" ]
+   }
+   ============================================================ */
+
+const STORAGE_KEY = 'moodmates:v1';
+const MOODS = ['', 'Rough', 'Meh', 'Okay', 'Good', 'Great'];
+const MOOD_VAR = ['', 'var(--m1)', 'var(--m2)', 'var(--m3)', 'var(--m4)', 'var(--m5)'];
+const PET_TYPES = [
+  { id: 'dog', label: 'Dog' },
+  { id: 'cat', label: 'Cat' },
+  { id: 'bunny', label: 'Bunny' },
+  { id: 'other', label: 'Something else' },
+];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// Questions are grouped by how the day went. {pet} and {name} get filled in.
+const QUESTIONS = {
+  low: [
+    "What's one comforting thing {pet} did today?",
+    "What's one small thing that would make tomorrow a little easier?",
+    "Where did {pet} choose to curl up today?",
+    "What did you need today that {pet} seemed to know?",
+    "What's something you got through today that you're quietly proud of?",
+    "If you could take one thing off your plate tonight, what would it be?",
+    "What's the coziest thing you could do for yourself tonight?",
+  ],
+  mid: [
+    "If {pet} could text you one thing today, what would it say?",
+    "What was the nicest ordinary moment of your day?",
+    "What do you think {pet} spent the most time thinking about today?",
+    "What's one thing you noticed outside today?",
+    "What snack would you and {pet} each pick right now?",
+    "What sound did {pet} make the most today?",
+    "What's one thing you'd like more of this week?",
+  ],
+  high: [
+    "Rate today's zoomies from 1 to 10, then explain your rating.",
+    "What made today so good, for you or for {pet}?",
+    "If today had a theme song, what would it be?",
+    "What did {pet} do today that made you laugh?",
+    "What would you and {pet} do with a whole extra day like this?",
+    "Who would you want to tell about today?",
+    "What's one thing from today you want to remember a year from now?",
+  ],
+  split: [
+    "You and {pet} had pretty different days. What do you think was going on?",
+    "If you could trade days with {pet}, would you?",
+    "What could you and {pet} do tomorrow to meet in the middle?",
+  ],
+};
+
+/* ---------- Storage (wrapped so it never crashes) ---------- */
+let canSave = true;
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { canSave = false; return null; }
+}
+function persist() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { canSave = false; showStorageWarning(); }
+}
+function showStorageWarning() { document.getElementById('storageWarning').classList.toggle('hidden', canSave); }
+
+let state = load() || { profile: null, entries: {}, recentQ: [] };
+state.entries = state.entries || {};
+state.recentQ = state.recentQ || [];
+
+/* ---------- Helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, '0');
+const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayKey = () => toKey(new Date());
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fill = (q) => q.replaceAll('{pet}', state.profile.pet).replaceAll('{name}', state.profile.name);
+const splitBg = (me, pet) => `linear-gradient(135deg, ${MOOD_VAR[me]} 50%, ${MOOD_VAR[pet]} 50%)`;
+const inSync = (e) => Math.abs(e.me - e.pet) <= 1;
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* Little cartoon face. Pets get ears based on their type. */
+function face(level, isPet = false) {
+  const color = level ? MOOD_VAR[level] : 'var(--empty)';
+  const k = level ? (level - 3) * 3.2 : 0;
+  const stroke = 'stroke="#231F20" stroke-width="1.3"';
+  let ears = '';
+  if (isPet) {
+    const t = state.profile?.petType;
+    if (t === 'cat') ears = `<polygon points="9,15 10,4 18,10" fill="${color}" ${stroke} stroke-linejoin="round"/><polygon points="31,15 30,4 22,10" fill="${color}" ${stroke} stroke-linejoin="round"/>`;
+    else if (t === 'dog') ears = `<ellipse cx="7.5" cy="22" rx="4" ry="8.5" fill="${color}" ${stroke}/><ellipse cx="32.5" cy="22" rx="4" ry="8.5" fill="${color}" ${stroke}/>`;
+    else if (t === 'bunny') ears = `<ellipse cx="15" cy="9" rx="3.4" ry="8" fill="${color}" ${stroke}/><ellipse cx="25" cy="9" rx="3.4" ry="8" fill="${color}" ${stroke}/>`;
+  }
+  const eyes = level === 1
+    ? `<path d="M13.5 20.5 l3 1.2 M26.5 20.5 l-3 1.2" ${stroke} stroke-linecap="round"/>`
+    : level === 5
+      ? `<path d="M13 21.5 q2 -2.6 4 0 M23 21.5 q2 -2.6 4 0" fill="none" ${stroke} stroke-linecap="round"/>`
+      : `<circle cx="15" cy="21" r="1.7" fill="#231F20"/><circle cx="25" cy="21" r="1.7" fill="#231F20"/>`;
+  const nose = isPet ? `<ellipse cx="20" cy="24.6" rx="1.6" ry="1.1" fill="#231F20"/>` : '';
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">
+    ${ears}
+    <circle cx="20" cy="24" r="13" fill="${color}" ${stroke}/>
+    ${eyes}${nose}
+    <path d="M14.5 29 Q20 ${29 + k} 25.5 29" fill="none" ${stroke} stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* ---------- Setup ---------- */
+function renderTypeButtons(containerId, selected, onPick) {
+  const c = $(containerId);
+  c.innerHTML = '';
+  PET_TYPES.forEach((t) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.textContent = t.label;
+    b.setAttribute('aria-pressed', t.id === selected);
+    b.onclick = () => { onPick(t.id); renderTypeButtons(containerId, t.id, onPick); };
+    c.appendChild(b);
+  });
+}
+
+let setupType = 'dog';
+let setupStep = 1;
+function showSetup() {
+  $('setup').classList.remove('hidden');
+  $('app').classList.add('hidden');
+  setupStep = 1;
+  renderTypeButtons('setupTypes', setupType, (id) => (setupType = id));
+  const render = () => {
+    $('setupStep1').classList.toggle('hidden', setupStep !== 1);
+    $('setupStep2').classList.toggle('hidden', setupStep !== 2);
+    $('stepCount').textContent = `Step ${setupStep} of 2`;
+    $('prog2').classList.toggle('on', setupStep === 2);
+    $('setupBack').style.visibility = setupStep === 2 ? 'visible' : 'hidden';
+    $('setupGo').textContent = setupStep === 2 ? 'Start logging' : 'Next';
+    $('setupGo').disabled = setupStep === 1 ? !$('setupName').value.trim() : !$('setupPet').value.trim();
+  };
+  $('setupName').oninput = render;
+  $('setupPet').oninput = render;
+  $('setupName').onkeydown = (e) => { if (e.key === 'Enter' && !$('setupGo').disabled) $('setupGo').click(); };
+  $('setupBack').onclick = () => { setupStep = 1; render(); };
+  $('setupGo').onclick = () => {
+    if (setupStep === 1) { setupStep = 2; render(); $('setupPet').focus(); return; }
+    state.profile = { name: $('setupName').value.trim(), pet: $('setupPet').value.trim(), petType: setupType };
+    persist();
+    startApp();
+  };
+  render();
+}
+
+/* ---------- Today view ---------- */
+let currentDate = todayKey();
+let draft = { me: 0, pet: 0, q: '', a: '' };
+
+function bucketFor(me, pet) {
+  if (Math.abs(me - pet) >= 3) return 'split';
+  const avg = (me + pet) / 2;
+  if (avg <= 2) return 'low';
+  if (avg >= 4) return 'high';
+  return 'mid';
+}
+
+function pickQuestion(bucket, exclude) {
+  const pool = QUESTIONS[bucket];
+  let options = pool.filter((q) => q !== exclude && !state.recentQ.includes(q));
+  if (!options.length) options = pool.filter((q) => q !== exclude);
+  return options[Math.floor(Math.random() * options.length)];
+}
+
+function loadDraft() {
+  const e = state.entries[currentDate];
+  draft = e ? { ...e } : { me: 0, pet: 0, q: '', a: '' };
+}
+
+function renderFaces(containerId, who) {
+  const c = $(containerId);
+  c.innerHTML = '';
+  for (let i = 1; i <= 5; i++) {
+    const b = document.createElement('button');
+    b.className = 'face-btn';
+    b.type = 'button';
+    b.setAttribute('aria-pressed', draft[who] === i);
+    b.setAttribute('aria-label', `${who === 'me' ? 'You' : state.profile.pet}: ${MOODS[i]}`);
+    b.innerHTML = face(i, who === 'pet') + `<span>${MOODS[i]}</span>`;
+    b.onclick = () => {
+      const prevBucket = draft.me && draft.pet ? bucketFor(draft.me, draft.pet) : null;
+      draft[who] = i;
+      const newBucket = draft.me && draft.pet ? bucketFor(draft.me, draft.pet) : null;
+      // Pick a question once both moods are in; swap it if the vibe changed and nothing's written yet.
+      if (newBucket && (!draft.q || (newBucket !== prevBucket && !$('answer').value.trim()))) {
+        draft.q = pickQuestion(newBucket);
+      }
+      draft.a = $('answer').value;
+      renderToday();
+    };
+    c.appendChild(b);
+  }
+}
+
+function renderToday() {
+  const d = fromKey(currentDate);
+  const isToday = currentDate === todayKey();
+  $('dateLabel').textContent = isToday ? 'How was today?' : d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  $('datePick').value = currentDate;
+  $('datePick').max = todayKey();
+  $('nextDay').disabled = isToday;
+
+  $('meTitle').textContent = `You, ${state.profile.name}`;
+  $('petTitle').textContent = `${state.profile.pet}`;
+  renderFaces('meFaces', 'me');
+  renderFaces('petFaces', 'pet');
+
+  const ready = draft.me && draft.pet;
+  $('questionCard').classList.toggle('hidden', !ready);
+  if (ready) {
+    $('qText').textContent = fill(draft.q);
+    if (document.activeElement !== $('answer')) $('answer').value = draft.a || '';
+    $('todaySquare').style.background = splitBg(draft.me, draft.pet);
+    $('squareCaption').textContent = inSync(draft)
+      ? `You and ${state.profile.pet} are in sync`
+      : `Different days for you two`;
+    const existing = state.entries[currentDate];
+    $('saveBtn').textContent = existing ? 'Update entry' : (isToday ? 'Save today' : 'Save this day');
+    $('savedNote').textContent = existing
+      ? `Saved ${new Date(existing.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+      : '';
+  }
+}
+
+function setDate(key) {
+  if (key > todayKey()) key = todayKey();
+  currentDate = key;
+  loadDraft();
+  renderToday();
+}
+
+function shiftDay(n) {
+  const d = fromKey(currentDate);
+  d.setDate(d.getDate() + n);
+  setDate(toKey(d));
+}
+
+function saveEntry() {
+  if (!(draft.me && draft.pet)) return;
+  const entry = { me: draft.me, pet: draft.pet, q: draft.q, a: $('answer').value.trim(), updatedAt: Date.now() };
+  state.entries[currentDate] = entry;
+  state.recentQ = [draft.q, ...state.recentQ.filter((q) => q !== draft.q)].slice(0, 12);
+  persist();
+  draft = { ...entry };
+  renderToday();
+  toast(inSync(entry) ? `Logged! You and ${state.profile.pet} are in sync` : 'Logged for today');
+}
+
+/* ---------- Year view ---------- */
+let viewYear = new Date().getFullYear();
+let selectedKey = null;
+
+function renderYear() {
+  $('yearTitle').textContent = viewYear;
+  $('nextYear').disabled = viewYear >= new Date().getFullYear();
+  $('legendHow').textContent = `Top-left: you · Bottom-right: ${state.profile.pet}`;
+  $('statSyncLabel').textContent = `In sync with ${state.profile.pet}`;
+
+  const tKey = todayKey();
+  const grid = $('yearGrid');
+  grid.innerHTML = '';
+
+  // Day-number header row
+  grid.appendChild(Object.assign(document.createElement('div'), {}));
+  for (let d = 1; d <= 31; d++) {
+    const h = document.createElement('div');
+    h.className = 'day-head';
+    h.textContent = d % 5 === 0 || d === 1 ? d : '';
+    grid.appendChild(h);
+  }
+  grid.appendChild(Object.assign(document.createElement('div'), { className: 'm-sync', textContent: 'sync' }));
+
+  const yearEntries = [];
+  for (let m = 0; m < 12; m++) {
+    grid.appendChild(Object.assign(document.createElement('div'), { className: 'm-label', textContent: MONTHS[m] }));
+    const daysInMonth = new Date(viewYear, m + 1, 0).getDate();
+    const monthEntries = [];
+    for (let d = 1; d <= 31; d++) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'cell';
+      if (d > daysInMonth) {
+        cell.classList.add('blank');
+        cell.tabIndex = -1;
+        grid.appendChild(cell);
+        continue;
+      }
+      const key = `${viewYear}-${pad(m + 1)}-${pad(d)}`;
+      const e = state.entries[key];
+      if (e) {
+        cell.classList.add('logged');
+        cell.style.background = splitBg(e.me, e.pet);
+        monthEntries.push(e);
+        yearEntries.push(e);
+      }
+      if (key > tKey) cell.classList.add('future');
+      if (key === tKey) cell.classList.add('today');
+      if (key === selectedKey) cell.classList.add('selected');
+      cell.setAttribute('aria-label', `${MONTHS[m]} ${d}${e ? `: you ${MOODS[e.me]}, ${state.profile.pet} ${MOODS[e.pet]}` : ''}`);
+      cell.onclick = () => {
+        if (key > tKey) return;
+        selectedKey = key;
+        renderYear();
+      };
+      grid.appendChild(cell);
+    }
+    const sync = monthEntries.length ? Math.round((monthEntries.filter(inSync).length / monthEntries.length) * 100) + '%' : '—';
+    grid.appendChild(Object.assign(document.createElement('div'), { className: 'm-sync', textContent: sync }));
+  }
+
+  // Stats
+  $('statDays').textContent = yearEntries.length;
+  $('statSync').textContent = yearEntries.length
+    ? Math.round((yearEntries.filter(inSync).length / yearEntries.length) * 100) + '%'
+    : '—';
+  if (yearEntries.length) {
+    const mode = (arr) => {
+      const counts = [0, 0, 0, 0, 0, 0];
+      arr.forEach((v) => counts[v]++);
+      return counts.indexOf(Math.max(...counts));
+    };
+    $('statCommon').innerHTML = face(mode(yearEntries.map((e) => e.me))) + face(mode(yearEntries.map((e) => e.pet)), true);
+  } else {
+    $('statCommon').textContent = '—';
+  }
+
+  renderDetail();
+}
+
+function renderDetail() {
+  const box = $('detail');
+  if (!selectedKey) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const e = state.entries[selectedKey];
+  const dateStr = fromKey(selectedKey).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  if (!e) {
+    box.innerHTML = `
+      <div class="detail-moods">
+        <div class="detail-mood">${face(0)}<span>You</span></div>
+        <div class="detail-mood">${face(0, true)}<span>${esc(state.profile.pet)}</span></div>
+      </div>
+      <div>
+        <h3>${dateStr}</h3>
+        <p class="muted">Nothing logged this day.</p>
+        <button class="btn ghost" id="editDay">Log this day</button>
+      </div>`;
+  } else {
+    box.innerHTML = `
+      <div class="detail-moods">
+        <div class="detail-mood">${face(e.me)}<span>You · ${MOODS[e.me]}</span></div>
+        <div class="detail-mood">${face(e.pet, true)}<span>${esc(state.profile.pet)} · ${MOODS[e.pet]}</span></div>
+      </div>
+      <div>
+        <h3>${dateStr}</h3>
+        <div class="q">${esc(fill(e.q))}</div>
+        <p class="answer">${e.a ? esc(e.a) : '<span class="muted">No answer written.</span>'}</p>
+        <button class="btn ghost" id="editDay">Edit this day</button>
+      </div>`;
+  }
+  $('editDay').onclick = () => { switchTab('today'); setDate(selectedKey); };
+}
+
+/* ---------- Tabs ---------- */
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === tab));
+  $('todayView').classList.toggle('hidden', tab !== 'today');
+  $('yearView').classList.toggle('hidden', tab !== 'year');
+  if (tab === 'year') renderYear();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- Settings ---------- */
+let settingsType;
+function openSettings() {
+  $('setName').value = state.profile.name;
+  $('setPet').value = state.profile.pet;
+  settingsType = state.profile.petType;
+  renderTypeButtons('setTypes', settingsType, (id) => (settingsType = id));
+  $('settings').classList.remove('hidden');
+}
+function closeSettings() { $('settings').classList.add('hidden'); }
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `moodmates-backup-${todayKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importData(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data.profile || typeof data.entries !== 'object') throw new Error('bad file');
+      state = { profile: data.profile, entries: data.entries, recentQ: data.recentQ || [] };
+      persist();
+      closeSettings();
+      startApp();
+      toast('Backup restored');
+    } catch (e) {
+      toast("That file doesn't look like a Moodmates backup");
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- Start ---------- */
+function startApp() {
+  $('setup').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  setDate(todayKey());
+  switchTab('today');
+}
+
+// Wire up events once
+document.querySelectorAll('.tab').forEach((t) => (t.onclick = () => switchTab(t.dataset.tab)));
+$('prevDay').onclick = () => shiftDay(-1);
+$('nextDay').onclick = () => shiftDay(1);
+$('datePick').onchange = (e) => e.target.value && setDate(e.target.value);
+$('answer').oninput = (e) => (draft.a = e.target.value);
+$('shuffleQ').onclick = () => {
+  draft.q = pickQuestion(bucketFor(draft.me, draft.pet), draft.q);
+  renderToday();
+};
+$('saveBtn').onclick = saveEntry;
+$('prevYear').onclick = () => { viewYear--; selectedKey = null; renderYear(); };
+$('nextYear').onclick = () => { viewYear++; selectedKey = null; renderYear(); };
+$('openSettings').onclick = openSettings;
+$('closeSettings').onclick = closeSettings;
+$('settings').onclick = (e) => { if (e.target.id === 'settings') closeSettings(); };
+$('saveSettings').onclick = () => {
+  const name = $('setName').value.trim();
+  const pet = $('setPet').value.trim();
+  if (!name || !pet) return toast('Names can’t be empty');
+  state.profile = { name, pet, petType: settingsType };
+  persist();
+  closeSettings();
+  renderToday();
+  if (!$('yearView').classList.contains('hidden')) renderYear();
+  toast('Saved');
+};
+$('exportBtn').onclick = exportData;
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = (e) => e.target.files[0] && importData(e.target.files[0]);
+$('resetBtn').onclick = () => {
+  if (confirm('Erase all entries and start over? This can’t be undone.')) {
+    state = { profile: null, entries: {}, recentQ: [] };
+    persist();
+    closeSettings();
+    showSetup();
+  }
+};
+
+showStorageWarning();
+if (state.profile) startApp(); else showSetup();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+# Moodmates
+
+A daily mood log for you and your pet. Each day you log your own mood and your pet's, then answer one small question. The year view shows every day as a split square: your mood on the top-left and your pet's on the bottom-right, so you can see when you two were in sync.
+
+## Project brief (share this with your AI tool at the start of each session)
+
+**What it is:** A single-page web app (`index.html`). Plain HTML, CSS and JavaScript, with no frameworks and no build step.
+
+**Data:** Saved in the browser with localStorage under the key `moodmates:v1`. The shape is:
+
+```
+{
+  profile: { name, pet, petType },          // petType: dog | cat | bunny | other
+  entries: { "YYYY-MM-DD": { me: 1-5, pet: 1-5, q, a, updatedAt } },
+  recentQ: [ ...recent questions, so they don't repeat ]
+}
+```
+
+**Mood scale:** 1 Rough, 2 Meh, 3 Okay, 4 Good, 5 Great. The colors are CSS variables `--m1` to `--m5`.
+
+**Questions:** The `QUESTIONS` object has four decks: `low`, `mid`, `high`, and `split` (when you and your pet had very different days). `{pet}` and `{name}` get filled in automatically.
+
+**"In sync":** You and your pet's moods are within one step of each other.
+
+**Visual direction:** Calm and editorial, matching our earlier onboarding work. Warm off-white background (`#FAF6F1`), condensed serif headlines (Instrument Serif), Inter for body text, raspberry pill buttons (`#B84E6B`), a pastel mood palette, thin 1px borders, pill chips, and no shadows. Mood faces are simple line drawings with ears that match the pet type.
+
+**Design rules:**
+- Keep it one file until it gets hard to manage.
+- Change colors and fonts through the CSS variables at the top of the file.
+- Don't change the data shape without a migration, or existing entries will break.
+
+## Roadmap
+
+- [x] MVP: daily log, question deck, year view, sync score, backup and restore
+- [ ] Photos on entries
+- [ ] Filter the year view (just you, just your pet, only in-sync days)
+- [ ] "On this day last year" memories
+- [ ] Shared circle with friends (needs a backend like Supabase)
+
+## Run it locally
+
+Double-click `index.html` to open it in your browser. That's it.
+
+## Put it online
+
+1. Create a GitHub repo and add `index.html` and `README.md`. GitHub Desktop is the easiest way.
+2. Pick a host:
+   - **GitHub Pages:** in the repo, go to Settings → Pages → Deploy from branch → `main`. Your site appears at `yourname.github.io/repo-name`.
+   - **Netlify or Vercel:** sign in with GitHub, import the repo, and deploy. You'll get a preview link for every pull request, which works well for design reviews.
+3. Every change you push to `main` goes live automatically.
+
+**Note:** Each visitor's entries are saved only in their own browser. Anyone who opens your site gets their own private log.
