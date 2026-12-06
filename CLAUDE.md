@@ -16,12 +16,12 @@ We're two product designers building our first "vibe coded" project together. Th
 
 **Moodmates** is a daily mood log for you and your pet.
 
-- Each day, you log **your mood and your pet's mood** (5 levels: 1 Rough, 2 Meh, 3 Okay, 4 Good, 5 Great).
+- Each day, you log **your mood and each pet's mood** (5 levels: 1 Rough, 2 Meh, 3 Okay, 4 Good, 5 Great). You can have **up to 4 pets**.
 - Then you answer **one question**, matched to how the day went (see "Question decks").
-- The **year view** shows each day as a **split square**: your mood on the top-left, your pet's on the bottom-right. Tap a day to see the details or edit it.
+- The **year view** shows each day as a **split square**: your mood on the top-left, your pet's on the bottom-right. With several pets, pet chips above the grid pick which pet to compare with. Tap a day to see the details or edit it.
 - **"In sync"** means the two moods are within one step of each other. There's a sync score per month and for the year.
-- First-run setup is a **two-step flow**: your name, then pet name and type (dog, cat, bunny, or other). Pet type changes the ears on the mood faces.
-- Settings include renaming, pet type, **download backup** and **restore backup** (JSON), and erase everything.
+- First-run setup is a **two-step flow**: your name, then each pet's name and type (dog, cat, bunny, or other), with "+ Add another pet". Pet type changes the ears on the mood faces.
+- Settings include renaming, adding, editing and removing pets (removing a pet removes its own care to-dos; its past moods stay in the data), **download backup** and **restore backup** (JSON), and erase everything.
 
 ### Decisions we've made
 - **Solo version first.** There's no backend yet. Data lives in the browser's localStorage, so each visitor gets their own private log.
@@ -38,7 +38,7 @@ We're two product designers building our first "vibe coded" project together. Th
 
 **Adding a new page:**
 1. Start the page with `<link rel="stylesheet" href="foundations.css" />` before its own `<style>`.
-2. Use the shared components first (`.card`, `.btn`, `.btn.block`, `.btn.ghost`, `.small-btn`, `.chip`, `.pill`, `.badge`, `.check`, `.field`, `.tab`, `.icon-btn`, `.display`, stepped-flow pieces, `.toast`). Only write page-specific CSS for things that don't exist yet.
+2. Use the shared components first (`.card`, `.btn`, `.btn.block`, `.btn.ghost`, `.small-btn`, `.chip`, `.pill`, `.badge`, `.check`, `.avatar`, `.pet-chips`, `.add-btn`, `.field`, `.tab`, `.icon-btn`, `.display`, stepped-flow pieces, `.toast`). Only write page-specific CSS for things that don't exist yet.
 3. Use the variables (`var(--accent)`, `var(--line)`, `var(--display)` and so on). **Never hardcode a hex color or font name in a page.**
 4. When adapting an exploration with a different look, keep its **structure and interactions** but restyle it to these foundations. If it needs a genuinely new pattern, add it to `foundations.css` so every page can use it, and tell us.
 5. If the feature stores data, add it as a **new section** inside `moodmates:v1` (like `routines` and `care`), so backup and restore cover it. Give older saves and backups a default for that section when they load (a migration), and never change the shape of an existing section.
@@ -52,14 +52,18 @@ We're two product designers building our first "vibe coded" project together. Th
     profile: { name, pet, petType },          // petType: dog | cat | bunny | other
     entries: { "YYYY-MM-DD": { me: 1-5, pet: 1-5, q, a, updatedAt } },
     recentQ: [ ...last 12 questions asked, to avoid repeats ],
-    routines: [ { id, name, cadence, since, past? } ],  // care to-dos; since = day it was added; past = old schedules
-    care: { "YYYY-MM-DD": { routineId: completedAtMs } }
+    routines: [ { id, name, cadence, since, past?, pet } ],  // care to-dos; since = day added; past = old schedules; pet = pet id or 'all'
+    care: { "YYYY-MM-DD": { routineId: completedAtMs } },
+    pets: [ { id, name, type, color } ],            // up to 4; color 1-4 → var(--pet1..4)
+    petMoods: { "YYYY-MM-DD": { petId: 1-5 } }      // every pet's mood per day (the source of truth)
   }
   ```
+  `profile.pet` / `petType` and `entries[day].pet` still hold the **first pet**, so older code and backups keep working. Each routine has `pet`: a pet id, or `'all'` for a shared to-do (one check covers every pet). `migrate()` brings older saves and backups up to date: the one pet becomes `pets[0]` (id `p1`), its moods are copied into `petMoods`, and to-dos without a pet go to the first pet.
   Date keys use the **local** date (`toKey()`), not UTC.
-- **Question decks:** the `QUESTIONS` object has four decks: `low` (average mood ≤ 2), `mid`, `high` (average ≥ 4), and `split` (moods 3+ steps apart). `{pet}` and `{name}` are filled in by `fill()`. A question is picked once both moods are chosen. If the vibe changes before anything's written, it swaps automatically. Users can shuffle.
+- **Question decks:** the `QUESTIONS` object has four decks: `low` (average mood ≤ 2), `mid`, `high` (average ≥ 4), and `split` (moods 3+ steps apart). `{pet}` and `{name}` are filled in by `fill(q, pet)`. With several pets, `vibe()` picks the deck and the pet: `split` if any pet is 3+ steps from you (that pet fills `{pet}`), otherwise from your mood and the pets' average (the closest pet fills `{pet}`). A question is picked once everyone's mood is in. If the vibe changes before anything's written, it swaps automatically. Users can shuffle.
 - **Care to-dos:** `cadence` is `{ kind: 'daily' }`, `{ kind: 'everyOtherDay', anchor }` or `{ kind: 'days', weekdays: [0-6] }` (0 = Sunday). `isDue()`, `nextDue()` and `cadenceLabel()` hold the rules. A to-do is never due before its `since` day. When a schedule changes, the old one is saved in the optional `past: [{ cadence, until }]` list and `cadenceOn(r, day)` picks the right one, so streak history isn't rewritten. Older to-dos without `past` work as-is. The Today card (`renderCare()`) counts only tasks due that day (plus extra ones you checked). The editor modal is `#careEdit`; the "Care streaks" week grid on the Year view is `renderStreaks()`. Saves from before care to-dos get `defaultRoutines()`.
-- **Faces:** `face(level, isPet)` draws inline SVG line faces. Pets get ears by `petType`.
+- **Faces:** `face(level, petType)` draws inline SVG line faces. Pass a pet's `type` for a pet face with matching ears; leave it out for you.
+- **Pets:** `renderPetEditor()` is the pet list used by setup step 2 and Settings. `renderPetChips()` draws the pet filter chips (hidden with one pet) on the care card and the Year view. `avatar(pet)` draws the initial circle. With one pet, the app looks exactly like the single-pet version.
 - **Views:** setup (`#setup`), today (`#todayView`), year (`#yearView`), settings modal (`#settings`).
 - Any user text that goes into innerHTML must go through `esc()`.
 
@@ -87,6 +91,7 @@ The style matches our earlier onboarding work: calm, editorial and warm.
 - [x] MVP: two-step setup, daily log, question decks, year view, sync score, backup and restore
 - [x] Get it hosted: GitHub Pages at https://mkeosombath.github.io/moodyhumansandpets/
 - [x] Care to-dos on Today + care streaks on Year, built on `foundations.css`
+- [x] Multiple pets (up to 4): mood per pet, per-pet or shared care to-dos, Year view compares with one pet at a time
 - [ ] Photos on entries
 - [ ] Year view filters (just you, just your pet, only in-sync days)
 - [ ] "On this day last year" memories

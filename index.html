@@ -44,6 +44,24 @@
   .q-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 22px; flex-wrap: wrap; }
   .today-square { display: flex; align-items: center; gap: 12px; font-size: 15px; }
   .square-lg { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(35,31,32,.25); }
+  .squares { display: flex; gap: 6px; flex: none; }
+  .picker h3 { display: flex; align-items: center; gap: 10px; min-height: 26px; } /* same height with or without an avatar */
+
+  /* Pet editor (setup step 2 + settings) */
+  .pet-edit { padding: 18px 0; border-top: 1px solid var(--line); }
+  .pet-edit:first-child { border-top: 0; padding-top: 4px; }
+  .pet-edit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .pet-edit-head label { font-weight: 500; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+  .pet-edit-head .link-btn { min-height: 44px; }
+  .pet-input {
+    width: 100%; border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px; background: var(--card); font-size: 17px;
+  }
+  .pet-input::placeholder { color: #A39A94; }
+  .pet-input:focus { outline: none; border: 1.5px solid var(--ink); }
+  .pet-edit .label { margin: 16px 0 12px; }
+  .modal .pet-input { padding: 12px 16px; font-size: 16px; }
+  .modal .pet-edit .label { font-size: 15px; margin: 12px 0 8px; }
+  #yearPets { margin: -6px 0 16px; }
   .saved-note { font-size: 14px; color: var(--muted); text-align: center; margin-top: 12px; min-height: 1em; }
 
   /* Year */
@@ -81,7 +99,7 @@
 
   .detail { margin-top: 16px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; }
   @media (max-width: 560px) { .detail { grid-template-columns: 1fr; } }
-  .detail-moods { display: flex; gap: 14px; }
+  .detail-moods { display: flex; flex-wrap: wrap; gap: 14px; }
   .detail-mood { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
   .detail-mood svg { width: 58px; height: 58px; }
   .detail h3 { font-size: 15px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
@@ -103,11 +121,7 @@
   .care-row.not-due .care-name { color: var(--muted-ink); }
   .care-cadence { font-size: 13px; color: var(--muted-ink); margin-top: 2px; }
   .care-empty { padding: 4px 0 2px; color: var(--muted-ink); line-height: 1.5; }
-  .add-routine {
-    width: 100%; min-height: 48px; margin-top: 12px; border: 1px dashed var(--track); background: var(--bg);
-    border-radius: 999px; font-weight: 500;
-  }
-  .add-routine:hover { border-color: var(--ink); }
+  #carePets { margin: 4px 0 12px; }
 
   /* Routine editor (inside the modal) */
   .r-edit { border-top: 1px solid var(--line); padding: 16px 0; display: flex; flex-direction: column; gap: 10px; }
@@ -121,6 +135,7 @@
   .r-edit .chips { gap: 6px; }
   .modal .r-edit .chip { min-height: 44px; padding: 0 14px; font-size: 14px; }
   .modal .r-edit .chips.days .chip { min-width: 44px; padding: 0 8px; }
+  .r-edit-label { font-size: 13px; color: var(--muted-ink); margin-bottom: -4px; }
 
   /* Care streaks (year view) */
   .streaks { margin-top: 16px; }
@@ -131,7 +146,8 @@
   .s-day.today { color: var(--ink); font-weight: 600; }
   .s-day .d-short { display: none; }
   @media (max-width: 560px) { .s-day .d-long { display: none; } .s-day .d-short { display: inline; } }
-  .s-name { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px; }
+  .s-name { font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px; min-width: 0; padding-right: 4px; }
+  .s-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .s-cell { height: 28px; border-radius: 8px; }
   .s-cell.done { background: var(--ink); }
   .s-cell.missed { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--muted); }
@@ -180,13 +196,9 @@
     </div>
 
     <div id="setupStep2" class="hidden">
-      <h1 class="display">Who's your sidekick?</h1>
-      <div class="field">
-        <label for="setupPet">Pet's name</label>
-        <input id="setupPet" placeholder="Mochi…" />
-      </div>
-      <div class="label" style="margin-bottom:12px">They're a…</div>
-      <div class="chips" id="setupTypes"></div>
+      <h1 class="display" id="setupPetsTitle">Who's your sidekick?</h1>
+      <div id="setupPets" style="margin-top:22px"></div>
+      <button class="add-btn" id="setupAddPet">+ Add another pet</button>
     </div>
 
     <div class="setup-foot"><button class="btn block" id="setupGo" disabled>Next</button></div>
@@ -216,16 +228,7 @@
         <button class="icon-btn" id="nextDay" aria-label="Next day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
 
-      <div class="pickers">
-        <div class="card picker">
-          <h3 id="meTitle">How are you?</h3>
-          <div class="faces" id="meFaces"></div>
-        </div>
-        <div class="card picker">
-          <h3 id="petTitle">How's your pet?</h3>
-          <div class="faces" id="petFaces"></div>
-        </div>
-      </div>
+      <div class="pickers" id="pickers"></div>
 
       <div class="card question hidden" id="questionCard">
         <div class="q-eyebrow">Today's question</div>
@@ -233,7 +236,7 @@
         <textarea id="answer" placeholder="Write as much or as little as you like…"></textarea>
         <div class="q-row">
           <div class="today-square">
-            <div class="square-lg" id="todaySquare"></div>
+            <div class="squares" id="todaySquares"></div>
             <span id="squareCaption" class="muted"></span>
           </div>
           <button class="link-btn" id="shuffleQ">
@@ -253,6 +256,7 @@
             <button class="small-btn" id="editCare" aria-label="Edit care to-dos">Edit</button>
           </div>
         </div>
+        <div class="chips pet-chips hidden" id="carePets" role="group" aria-label="Show to-dos for"></div>
         <ul class="care-list" id="careList"></ul>
       </div>
     </section>
@@ -266,6 +270,8 @@
           <button class="icon-btn" id="nextYear" aria-label="Next year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
       </div>
+
+      <div class="chips pet-chips hidden" id="yearPets" role="group" aria-label="Compare your moods with"></div>
 
       <div class="stats">
         <div class="card stat"><div class="k">Days logged</div><div class="v" id="statDays">0</div></div>
@@ -325,14 +331,9 @@
       <label for="setName">Your name</label>
       <input id="setName" />
     </div>
-    <div class="field">
-      <label for="setPet">Your pet's name</label>
-      <input id="setPet" />
-    </div>
-    <div class="field">
-      <label>Pet type</label>
-      <div class="chips" id="setTypes"></div>
-    </div>
+    <div class="label" style="margin-bottom:6px">Your pets</div>
+    <div id="setPets"></div>
+    <button class="add-btn" id="setAddPet" style="margin:0 0 18px">+ Add a pet</button>
     <p class="muted" style="font-size:14px">Your entries are saved in this browser only. Download a backup now and then so you don't lose them.</p>
     <div class="modal-actions">
       <button class="btn" id="saveSettings">Save</button>
@@ -353,7 +354,7 @@
     <h2 id="careEditTitle">Care to-dos</h2>
     <p class="muted" id="careEditHint" style="font-size:15px;line-height:1.5"></p>
     <div id="routineList"></div>
-    <button class="add-routine" id="addRoutine">+ Add a routine</button>
+    <button class="add-btn" id="addRoutine">+ Add a routine</button>
     <div class="modal-actions sticky">
       <button class="btn" id="saveRoutines">Save</button>
       <button class="btn ghost" id="cancelRoutines">Cancel</button>
@@ -373,9 +374,13 @@
      profile: { name, pet, petType },
      entries: { "2026-12-06": { me: 1-5, pet: 1-5, q: "question", a: "answer", updatedAt } },
      recentQ: [ "recently asked questions…" ],
-     routines: [ { id, name, cadence, since, past? } ],   // care to-dos (see "Care to-dos" below)
-     care: { "2026-12-06": { routineId: completedAtMs } }
+     routines: [ { id, name, cadence, since, past?, pet } ],   // care to-dos (see "Care to-dos" below)
+     care: { "2026-12-06": { routineId: completedAtMs } },
+     pets: [ { id, name, type, color } ],          // color 1-4 → var(--pet1..4)
+     petMoods: { "2026-12-06": { petId: 1-5 } }    // every pet's mood, per day
    }
+   With several pets, profile.pet / petType and entries[day].pet still hold the
+   FIRST pet, so older code and backups keep working. petMoods is the source of truth.
    ============================================================ */
 
 const STORAGE_KEY = 'moodmates:v1';
@@ -450,9 +455,38 @@ const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDat
 const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const todayKey = () => toKey(new Date());
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fill = (q) => q.replaceAll('{pet}', state.profile.pet).replaceAll('{name}', state.profile.name);
-const splitBg = (me, pet) => `linear-gradient(135deg, ${MOOD_VAR[me]} 50%, ${MOOD_VAR[pet]} 50%)`;
+const fill = (q, pet = state.pets[0]) => q.replaceAll('{pet}', pet ? pet.name : 'your pet').replaceAll('{name}', state.profile.name);
+const splitBg = (me, pet) => `linear-gradient(135deg, ${MOOD_VAR[me]} 50%, ${pet ? MOOD_VAR[pet] : 'var(--empty)'} 50%)`;
 const inSync = (e) => Math.abs(e.me - e.pet) <= 1;
+
+/* ---------- Pets ---------- */
+const MAX_PETS = 4;
+const newPetId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const petById = (id) => state.pets.find((p) => p.id === id);
+const multiPet = () => state.pets.length > 1;
+const moodOf = (petId, key) => (state.petMoods[key] && state.petMoods[key][petId]) || 0;
+const initial = (name) => (Array.from(name.trim())[0] || '?').toUpperCase();
+const avatar = (p, cls = '') =>
+  `<span class="avatar ${cls}" style="background:var(--pet${p.color || 1})" aria-hidden="true">${esc(initial(p.name))}</span>`;
+const avatarsFor = (r, cls = 'sm') => r.pet === 'all'
+  ? `<span class="avatar-stack">${state.pets.map((p) => avatar(p, cls)).join('')}</span>`
+  : (petById(r.pet) ? avatar(petById(r.pet), cls) : '');
+// "Mochi", "Mochi and Dango", "Mochi, Dango and Bean"
+const andList = (names) => names.length <= 1 ? (names[0] || '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+const allPetNames = () => andList(state.pets.map((p) => p.name));
+// "You and Mochi", "You, Mochi and Dango"
+const youAnd = (pets) => pets.length === 1 ? `You and ${pets[0].name}` : `You, ${andList(pets.map((p) => p.name))}`;
+function nextColor(pets) {
+  for (let c = 1; c <= MAX_PETS; c++) if (!pets.some((p) => p.color === c)) return c;
+  return 1;
+}
+// Keep the old single-pet fields pointing at the first pet.
+function syncProfile() {
+  if (state.profile && state.pets.length) {
+    state.profile.pet = state.pets[0].name;
+    state.profile.petType = state.pets[0].type;
+  }
+}
 const addDays = (key, n) => { const d = fromKey(key); d.setDate(d.getDate() + n); return toKey(d); };
 const daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
 
@@ -477,7 +511,7 @@ function defaultRoutines() {
     { id: newId(), name: 'Brush teeth', cadence: { kind: 'daily' }, since },
     { id: newId(), name: 'Brush fur', cadence: { kind: 'everyOtherDay', anchor: since }, since },
     { id: newId(), name: 'Clean ears', cadence: { kind: 'days', weekdays: [5] }, since },
-    { id: newId(), name: "Prep the week's food", cadence: { kind: 'days', weekdays: [0] }, since },
+    { id: newId(), name: "Prep the week's food", cadence: { kind: 'days', weekdays: [0] }, since, pet: 'all' },
   ];
 }
 
@@ -510,9 +544,31 @@ function cadenceLabel(c) {
   return w.map((d) => DAYS[d]).join(', ');
 }
 
-// Older saves (before care to-dos) get the starter list. Nothing else in them changes.
-state.care = state.care && typeof state.care === 'object' ? state.care : {};
-if (!Array.isArray(state.routines)) { state.routines = defaultRoutines(); persist(); }
+/* Bring older saves and backups up to date. Only ADDS sections; existing ones keep their shape.
+   - before care to-dos: get the starter list
+   - before multiple pets: the one pet becomes pets[0], and its moods are copied into petMoods
+   - to-dos without a pet belong to the first pet */
+function migrate() {
+  const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  state.entries = isObj(state.entries) ? state.entries : {};
+  state.recentQ = Array.isArray(state.recentQ) ? state.recentQ : [];
+  state.care = isObj(state.care) ? state.care : {};
+  if (!Array.isArray(state.routines)) state.routines = defaultRoutines();
+  state.petMoods = isObj(state.petMoods) ? state.petMoods : {};
+  if (!Array.isArray(state.pets)) state.pets = [];
+  if (state.profile && !state.pets.length) {
+    const p = { id: 'p1', name: state.profile.pet || 'My pet', type: state.profile.petType || 'dog', color: 1 };
+    state.pets = [p];
+    for (const [k, e] of Object.entries(state.entries)) {
+      if (e.pet && !moodOf(p.id, k)) state.petMoods[k] = { ...(state.petMoods[k] || {}), [p.id]: e.pet };
+    }
+  }
+  if (state.pets.length) {
+    state.routines.forEach((r) => { if (r.pet !== 'all' && !petById(r.pet)) r.pet = state.pets[0].id; });
+  }
+}
+migrate();
+persist();
 
 function toast(msg) {
   const t = $('toast');
@@ -522,14 +578,15 @@ function toast(msg) {
   toast._t = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
-/* Little cartoon face. Pets get ears based on their type. */
-function face(level, isPet = false) {
+/* Little cartoon face. Pass a pet type ('dog', 'cat', 'bunny', 'other') for a pet face with matching ears. */
+function face(level, petType = null) {
   const color = level ? MOOD_VAR[level] : 'var(--empty)';
   const k = level ? (level - 3) * 3.2 : 0;
   const stroke = 'stroke="#231F20" stroke-width="1.3"';
+  const isPet = !!petType;
   let ears = '';
   if (isPet) {
-    const t = state.profile?.petType;
+    const t = petType;
     if (t === 'cat') ears = `<polygon points="9,15 10,4 18,10" fill="${color}" ${stroke} stroke-linejoin="round"/><polygon points="31,15 30,4 22,10" fill="${color}" ${stroke} stroke-linejoin="round"/>`;
     else if (t === 'dog') ears = `<ellipse cx="7.5" cy="22" rx="4" ry="8.5" fill="${color}" ${stroke}/><ellipse cx="32.5" cy="22" rx="4" ry="8.5" fill="${color}" ${stroke}/>`;
     else if (t === 'bunny') ears = `<ellipse cx="15" cy="9" rx="3.4" ry="8" fill="${color}" ${stroke}/><ellipse cx="25" cy="9" rx="3.4" ry="8" fill="${color}" ${stroke}/>`;
@@ -548,28 +605,85 @@ function face(level, isPet = false) {
   </svg>`;
 }
 
-/* ---------- Setup ---------- */
-function renderTypeButtons(containerId, selected, onPick) {
-  const c = $(containerId);
-  c.innerHTML = '';
-  PET_TYPES.forEach((t) => {
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.type = 'button';
-    b.textContent = t.label;
-    b.setAttribute('aria-pressed', t.id === selected);
-    b.onclick = () => { onPick(t.id); renderTypeButtons(containerId, t.id, onPick); };
-    c.appendChild(b);
+/* ---------- Pet editor (used by setup step 2 and Settings) ----------
+   Edits `list` in place. `onChange` runs after any edit. `onRemove(pet)` can return false to cancel. */
+function renderPetEditor(containerId, list, prefix, { onChange = () => {}, onRemove = () => true, onEnter } = {}) {
+  const box = $(containerId);
+  box.innerHTML = '';
+  list.forEach((p, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'pet-edit';
+    const inputId = `${prefix}-pet-${i}`;
+
+    const head = document.createElement('div');
+    head.className = 'pet-edit-head';
+    head.innerHTML = `<label for="${inputId}">${list.length > 1 ? avatar(p) : ''}Pet's name</label>`;
+    if (list.length > 1) {
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'link-btn danger';
+      rm.textContent = 'Remove';
+      rm.setAttribute('aria-label', `Remove ${p.name || 'this pet'}`);
+      rm.onclick = () => {
+        if (onRemove(p) === false) return;
+        list.splice(i, 1);
+        renderPetEditor(containerId, list, prefix, { onChange, onRemove, onEnter });
+        onChange();
+      };
+      head.appendChild(rm);
+    }
+
+    const input = document.createElement('input');
+    input.className = 'pet-input';
+    input.id = inputId;
+    input.value = p.name;
+    input.placeholder = i === 0 ? 'Mochi…' : 'Another pet…';
+    input.oninput = () => {
+      p.name = input.value;
+      const av = head.querySelector('.avatar');
+      if (av) av.textContent = initial(p.name);
+      onChange();
+    };
+    if (onEnter) input.onkeydown = (e) => { if (e.key === 'Enter') onEnter(); };
+
+    const label = Object.assign(document.createElement('div'), { className: 'label', textContent: "They're a…" });
+    const types = document.createElement('div');
+    types.className = 'chips';
+    types.setAttribute('role', 'group');
+    types.setAttribute('aria-label', `${p.name || 'Pet'} is a`);
+    const drawTypes = () => {
+      types.innerHTML = '';
+      PET_TYPES.forEach((t) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.textContent = t.label;
+        b.setAttribute('aria-pressed', t.id === p.type);
+        b.onclick = () => { p.type = t.id; drawTypes(); types.querySelectorAll('.chip')[PET_TYPES.indexOf(t)].focus(); onChange(); };
+        types.appendChild(b);
+      });
+    };
+    drawTypes();
+
+    wrap.append(head, input, label, types);
+    box.appendChild(wrap);
   });
 }
 
-let setupType = 'dog';
+function addPetTo(list) {
+  list.push({ id: newPetId(), name: '', type: 'dog', color: nextColor(list) });
+}
+
+/* ---------- Setup ---------- */
 let setupStep = 1;
+let setupPets = [];
 function showSetup() {
   $('setup').classList.remove('hidden');
   $('app').classList.add('hidden');
   setupStep = 1;
-  renderTypeButtons('setupTypes', setupType, (id) => (setupType = id));
+  setupPets = [];
+  addPetTo(setupPets);
+  const finish = () => { if (!$('setupGo').disabled) $('setupGo').click(); };
   const render = () => {
     $('setupStep1').classList.toggle('hidden', setupStep !== 1);
     $('setupStep2').classList.toggle('hidden', setupStep !== 2);
@@ -577,31 +691,50 @@ function showSetup() {
     $('prog2').classList.toggle('on', setupStep === 2);
     $('setupBack').style.visibility = setupStep === 2 ? 'visible' : 'hidden';
     $('setupGo').textContent = setupStep === 2 ? 'Start logging' : 'Next';
-    $('setupGo').disabled = setupStep === 1 ? !$('setupName').value.trim() : !$('setupPet').value.trim();
+    $('setupGo').disabled = setupStep === 1 ? !$('setupName').value.trim() : !setupPets.every((p) => p.name.trim());
+    $('setupPetsTitle').textContent = setupPets.length > 1 ? 'Who are your sidekicks?' : "Who's your sidekick?";
+    $('setupAddPet').classList.toggle('hidden', setupPets.length >= MAX_PETS);
   };
+  const drawPets = () => renderPetEditor('setupPets', setupPets, 'setup', { onChange: render, onEnter: finish });
   $('setupName').oninput = render;
-  $('setupPet').oninput = render;
-  $('setupName').onkeydown = (e) => { if (e.key === 'Enter' && !$('setupGo').disabled) $('setupGo').click(); };
+  $('setupName').onkeydown = (e) => { if (e.key === 'Enter') finish(); };
   $('setupBack').onclick = () => { setupStep = 1; render(); };
+  $('setupAddPet').onclick = () => {
+    addPetTo(setupPets);
+    drawPets();
+    render();
+    $(`setup-pet-${setupPets.length - 1}`).focus();
+  };
   $('setupGo').onclick = () => {
-    if (setupStep === 1) { setupStep = 2; render(); $('setupPet').focus(); return; }
-    state.profile = { name: $('setupName').value.trim(), pet: $('setupPet').value.trim(), petType: setupType };
+    if (setupStep === 1) { setupStep = 2; drawPets(); render(); $('setup-pet-0').focus(); return; }
+    state.pets = setupPets.map((p) => ({ ...p, name: p.name.trim() }));
+    state.profile = { name: $('setupName').value.trim(), pet: '', petType: '' };
+    syncProfile();
+    migrate(); // gives the starter to-dos to the first pet
     persist();
     startApp();
   };
+  drawPets();
   render();
 }
 
 /* ---------- Today view ---------- */
 let currentDate = todayKey();
-let draft = { me: 0, pet: 0, q: '', a: '' };
+let draft = { me: 0, pets: {}, q: '', a: '' };   // pets: { petId: 1-5 }
 
-function bucketFor(me, pet) {
-  if (Math.abs(me - pet) >= 3) return 'split';
-  const avg = (me + pet) / 2;
-  if (avg <= 2) return 'low';
-  if (avg >= 4) return 'high';
-  return 'mid';
+/* How the day went, for picking a question.
+   With several pets: "split" if any pet is 3+ steps from you (that pet fills {pet}),
+   otherwise low / mid / high from your mood and the pets' average (the closest pet fills {pet}).
+   With one pet this is exactly the original rule. */
+function vibe(me, moods) {
+  const ps = state.pets.filter((p) => moods && moods[p.id]);
+  if (!me || !ps.length) return null;
+  const gap = (p) => Math.abs(me - moods[p.id]);
+  let far = ps[0], near = ps[0];
+  ps.forEach((p) => { if (gap(p) > gap(far)) far = p; if (gap(p) < gap(near)) near = p; });
+  if (gap(far) >= 3) return { bucket: 'split', pet: far };
+  const avg = (me + ps.reduce((s, p) => s + moods[p.id], 0) / ps.length) / 2;
+  return { bucket: avg <= 2 ? 'low' : avg >= 4 ? 'high' : 'mid', pet: near };
 }
 
 function pickQuestion(bucket, exclude) {
@@ -611,34 +744,65 @@ function pickQuestion(bucket, exclude) {
   return options[Math.floor(Math.random() * options.length)];
 }
 
+const allMoodsIn = () => draft.me && state.pets.every((p) => draft.pets[p.id]);
+
 function loadDraft() {
   const e = state.entries[currentDate];
-  draft = e ? { ...e } : { me: 0, pet: 0, q: '', a: '' };
+  draft = e
+    ? { me: e.me, pets: { ...(state.petMoods[currentDate] || {}) }, q: e.q, a: e.a }
+    : { me: 0, pets: {}, q: '', a: '' };
 }
 
-function renderFaces(containerId, who) {
-  const c = $(containerId);
-  c.innerHTML = '';
+function renderFaces(container, pet) {
+  const value = pet ? draft.pets[pet.id] : draft.me;
   for (let i = 1; i <= 5; i++) {
     const b = document.createElement('button');
     b.className = 'face-btn';
     b.type = 'button';
-    b.setAttribute('aria-pressed', draft[who] === i);
-    b.setAttribute('aria-label', `${who === 'me' ? 'You' : state.profile.pet}: ${MOODS[i]}`);
-    b.innerHTML = face(i, who === 'pet') + `<span>${MOODS[i]}</span>`;
+    b.setAttribute('aria-pressed', value === i);
+    b.setAttribute('aria-label', `${pet ? pet.name : 'You'}: ${MOODS[i]}`);
+    b.innerHTML = face(i, pet && pet.type) + `<span>${MOODS[i]}</span>`;
     b.onclick = () => {
-      const prevBucket = draft.me && draft.pet ? bucketFor(draft.me, draft.pet) : null;
-      draft[who] = i;
-      const newBucket = draft.me && draft.pet ? bucketFor(draft.me, draft.pet) : null;
-      // Pick a question once both moods are in; swap it if the vibe changed and nothing's written yet.
-      if (newBucket && (!draft.q || (newBucket !== prevBucket && !$('answer').value.trim()))) {
-        draft.q = pickQuestion(newBucket);
-      }
+      const prev = allMoodsIn() ? vibe(draft.me, draft.pets).bucket : null;
+      if (pet) draft.pets[pet.id] = i; else draft.me = i;
+      const next = allMoodsIn() ? vibe(draft.me, draft.pets).bucket : null;
+      // Pick a question once everyone's mood is in; swap it if the vibe changed and nothing's written yet.
+      if (next && (!draft.q || (next !== prev && !$('answer').value.trim()))) draft.q = pickQuestion(next);
       draft.a = $('answer').value;
       renderToday();
     };
-    c.appendChild(b);
+    container.appendChild(b);
   }
+}
+
+function renderPickers() {
+  const box = $('pickers');
+  box.innerHTML = '';
+  [null, ...state.pets].forEach((pet) => {
+    const card = document.createElement('div');
+    card.className = 'card picker';
+    const h = document.createElement('h3');
+    h.innerHTML = pet ? `${multiPet() ? avatar(pet) : ''}${esc(pet.name)}` : `You, ${esc(state.profile.name)}`;
+    const faces = document.createElement('div');
+    faces.className = 'faces';
+    renderFaces(faces, pet);
+    card.append(h, faces);
+    box.appendChild(card);
+  });
+}
+
+// "You and Mochi are in sync · Dango had a different day"
+function syncCaption(me, moods) {
+  const ps = state.pets.filter((p) => moods[p.id]);
+  if (ps.length === 1 && !multiPet()) {
+    return inSync({ me, pet: moods[ps[0].id] }) ? `You and ${ps[0].name} are in sync` : 'Different days for you two';
+  }
+  const synced = ps.filter((p) => inSync({ me, pet: moods[p.id] }));
+  const apart = ps.filter((p) => !synced.includes(p));
+  const parts = [];
+  if (synced.length) parts.push(`${youAnd(synced)} are in sync`);
+  if (apart.length) parts.push(`${andList(apart.map((p) => p.name))} had ${apart.length > 1 ? 'different days' : 'a different day'}`);
+  return parts.join(' · ');
 }
 
 function renderToday() {
@@ -649,21 +813,27 @@ function renderToday() {
   $('datePick').max = todayKey();
   $('nextDay').disabled = isToday;
 
-  $('meTitle').textContent = `You, ${state.profile.name}`;
-  $('petTitle').textContent = `${state.profile.pet}`;
-  renderFaces('meFaces', 'me');
-  renderFaces('petFaces', 'pet');
+  renderPickers();
 
-  const ready = draft.me && draft.pet;
+  // Show the question once everyone has a mood. A saved day stays open even if a pet was added later.
+  const existing = state.entries[currentDate];
+  const anyPet = state.pets.some((p) => draft.pets[p.id]);
+  const ready = allMoodsIn() || (existing && draft.me && anyPet);
   $('questionCard').classList.toggle('hidden', !ready);
   if (ready) {
-    $('qText').textContent = fill(draft.q);
+    if (!draft.q) draft.q = pickQuestion(vibe(draft.me, draft.pets).bucket);
+    $('qText').textContent = fill(draft.q, vibe(draft.me, draft.pets).pet);
     if (document.activeElement !== $('answer')) $('answer').value = draft.a || '';
-    $('todaySquare').style.background = splitBg(draft.me, draft.pet);
-    $('squareCaption').textContent = inSync(draft)
-      ? `You and ${state.profile.pet} are in sync`
-      : `Different days for you two`;
-    const existing = state.entries[currentDate];
+    const sq = $('todaySquares');
+    sq.innerHTML = '';
+    state.pets.filter((p) => draft.pets[p.id]).forEach((p) => {
+      const s = document.createElement('div');
+      s.className = 'square-lg';
+      s.title = `You and ${p.name}`;
+      s.style.background = splitBg(draft.me, draft.pets[p.id]);
+      sq.appendChild(s);
+    });
+    $('squareCaption').textContent = syncCaption(draft.me, draft.pets);
     $('saveBtn').textContent = existing ? 'Update entry' : (isToday ? 'Save today' : 'Save this day');
     $('savedNote').textContent = existing
       ? `Saved ${new Date(existing.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
@@ -686,23 +856,53 @@ function shiftDay(n) {
 }
 
 function saveEntry() {
-  if (!(draft.me && draft.pet)) return;
-  const entry = { me: draft.me, pet: draft.pet, q: draft.q, a: $('answer').value.trim(), updatedAt: Date.now() };
+  const logged = state.pets.filter((p) => draft.pets[p.id]);
+  if (!draft.me || !logged.length) return;
+  // entries[day].pet keeps the first pet's mood (or the first one logged), like before.
+  const entry = { me: draft.me, pet: draft.pets[state.pets[0].id] || draft.pets[logged[0].id], q: draft.q, a: $('answer').value.trim(), updatedAt: Date.now() };
   state.entries[currentDate] = entry;
+  // Keep moods of pets that were removed, so their history isn't lost.
+  state.petMoods[currentDate] = { ...(state.petMoods[currentDate] || {}), ...draft.pets };
   state.recentQ = [draft.q, ...state.recentQ.filter((q) => q !== draft.q)].slice(0, 12);
   persist();
-  draft = { ...entry };
+  loadDraft();
   renderToday();
-  toast(inSync(entry) ? `Logged! You and ${state.profile.pet} are in sync` : 'Logged for today');
+  const allSync = logged.every((p) => inSync({ me: entry.me, pet: draft.pets[p.id] }));
+  toast(allSync ? `Logged! ${youAnd(logged)} are in sync` : 'Logged for today');
 }
 
 /* ---------- Care to-dos card (today view) ---------- */
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
+/* Pet chips: pick one pet (or "All pets" when withAll). Hidden with only one pet. */
+function renderPetChips(containerId, selected, onPick, withAll) {
+  const box = $(containerId);
+  box.classList.toggle('hidden', !multiPet());
+  box.innerHTML = '';
+  if (!multiPet()) return;
+  const options = withAll ? [{ id: 'all', name: 'All pets' }, ...state.pets] : state.pets;
+  options.forEach((p) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (p.id === 'all' ? ' no-avatar' : '');
+    b.setAttribute('aria-pressed', p.id === selected);
+    b.innerHTML = (p.id === 'all' ? '' : avatar(p)) + `<span>${esc(p.name)}</span>`;
+    b.onclick = () => { onPick(p.id); box.querySelectorAll('.chip')[options.indexOf(p)]?.focus(); };
+    box.appendChild(b);
+  });
+}
+
+let careFilter = 'all'; // 'all' or a pet id
+// A shared to-do shows under every pet.
+const showsFor = (r, filter) => filter === 'all' || r.pet === filter || r.pet === 'all';
+const forWhom = (r) => r.pet === 'all' ? 'everyone' : (petById(r.pet)?.name || '');
+
 function renderCare(focusId) {
   const list = $('careList');
   const key = currentDate;
-  const routines = state.routines;
+  if (careFilter !== 'all' && !petById(careFilter)) careFilter = 'all';
+  renderPetChips('carePets', careFilter, (id) => { careFilter = id; renderCare(); }, true);
+  const routines = state.routines.filter((r) => showsFor(r, careFilter));
   // Due tasks first, then the ones that aren't due today. Order never changes when you tap.
   const rows = [...routines.filter((r) => isDue(r, key)), ...routines.filter((r) => !isDue(r, key))];
   // Progress counts what's due today, plus anything extra you did anyway.
@@ -716,8 +916,9 @@ function renderCare(focusId) {
 
   list.innerHTML = '';
   if (!routines.length) {
-    list.innerHTML = `<li class="care-empty">No care to-dos yet. Add the little things you do for ${esc(state.profile.pet)}, like meds, walks or brushing.</li>
-      <li><button class="add-routine" id="careEmptyAdd">+ Add a routine</button></li>`;
+    const who = careFilter === 'all' ? allPetNames() : petById(careFilter).name;
+    list.innerHTML = `<li class="care-empty">No care to-dos ${careFilter === 'all' ? '' : `for ${esc(who)} `}yet. Add the little things you do for ${esc(who)}, like meds, walks or brushing.</li>
+      <li><button class="add-btn" id="careEmptyAdd">+ Add a routine</button></li>`;
     $('careEmptyAdd').onclick = () => openCareEditor(true);
     return;
   }
@@ -733,13 +934,16 @@ function renderCare(focusId) {
     btn.className = 'check' + (due ? '' : ' not-due');
     btn.dataset.id = r.id;
     btn.setAttribute('aria-pressed', checked);
-    btn.setAttribute('aria-label', `Mark ${r.name} done`);
+    btn.setAttribute('aria-label', multiPet() ? `Mark ${r.name} done for ${forWhom(r)}` : `Mark ${r.name} done`);
     btn.innerHTML = CHECK_SVG;
     btn.onclick = () => toggleCare(r.id);
 
+    // With several pets, say who it's for: "Daily · Mochi" or "Weekly · Sundays · shared".
+    let sub = cadenceLabel(cadenceOn(r, key));
+    if (multiPet()) sub += r.pet === 'all' ? ' · shared' : careFilter === 'all' ? ` · ${forWhom(r)}` : '';
     const text = document.createElement('div');
     text.className = 'care-text';
-    text.innerHTML = `<div class="care-name">${esc(r.name)}</div><div class="care-cadence">${esc(cadenceLabel(cadenceOn(r, key)))}</div>`;
+    text.innerHTML = `<div class="care-name">${esc(r.name)}</div><div class="care-cadence">${esc(sub)}</div>`;
 
     const badge = document.createElement('span');
     if (checked) { badge.className = 'badge done'; badge.textContent = 'Done'; }
@@ -772,7 +976,8 @@ function toggleCare(id) {
   renderCare(id);
   const due = state.routines.filter((r) => isDue(r, key));
   if (checking && due.length && due.every((r) => isDone(r, key))) {
-    toast(key === todayKey() ? `All done for ${state.profile.pet} today` : 'All done for this day');
+    const who = multiPet() ? 'everyone' : state.pets[0].name;
+    toast(key === todayKey() ? `All done for ${who} today` : 'All done for this day');
   }
 }
 
@@ -780,12 +985,17 @@ function toggleCare(id) {
 let routineDraft = [];
 let editorFocus = null; // which control to re-focus after a re-render
 
-const blankRoutine = () => ({ id: newId(), name: '', cadence: { kind: 'daily' }, since: todayKey() });
+// New to-dos go to the pet you're filtering by, or the first pet.
+const blankRoutine = () => ({
+  id: newId(), name: '', cadence: { kind: 'daily' }, since: todayKey(),
+  pet: careFilter !== 'all' && petById(careFilter) ? careFilter : state.pets[0].id,
+});
 
 function openCareEditor(addNew) {
   routineDraft = structuredClone(state.routines);
   if (addNew) routineDraft.push(blankRoutine());
-  $('careEditHint').textContent = `The little things you do for ${state.profile.pet}. Checks are saved for each day.`;
+  $('careEditHint').textContent = `The little things you do for ${allPetNames()}. Checks are saved for each day.`
+    + (multiPet() ? ' A shared to-do needs just one check for everyone.' : '');
   editorFocus = addNew ? `name-${routineDraft.length - 1}` : null;
   renderCareEditor();
   $('careEdit').classList.remove('hidden');
@@ -829,6 +1039,27 @@ function renderCareEditor() {
     remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     remove.onclick = () => { routineDraft.splice(i, 1); editorFocus = null; renderCareEditor(); };
     top.append(input, remove);
+    row.appendChild(top);
+
+    // Who it's for (only with several pets)
+    if (multiPet()) {
+      const forGroup = document.createElement('div');
+      forGroup.className = 'chips pet-chips';
+      forGroup.setAttribute('role', 'group');
+      forGroup.setAttribute('aria-label', 'Who it’s for');
+      [...state.pets, { id: 'all', name: 'Shared' }].forEach((p) => {
+        const b = chip(p.name, r.pet === p.id, `for-${i}-${p.id}`, () => (r.pet = p.id),
+          p.id === 'all' ? 'Shared by all pets' : `For ${p.name}`);
+        if (p.id === 'all') b.classList.add('no-avatar');
+        else b.innerHTML = avatar(p) + `<span>${esc(p.name)}</span>`;
+        forGroup.appendChild(b);
+      });
+      row.append(
+        Object.assign(document.createElement('div'), { className: 'r-edit-label', textContent: 'For' }),
+        forGroup,
+        Object.assign(document.createElement('div'), { className: 'r-edit-label', textContent: 'Repeats' }),
+      );
+    }
 
     const freq = document.createElement('div');
     freq.className = 'chips';
@@ -840,7 +1071,7 @@ function renderCareEditor() {
       chip('Every other day', c.kind === 'everyOtherDay', `eod-${i}`, () => (r.cadence = { kind: 'everyOtherDay', anchor: c.anchor || todayKey() })),
       chip('Certain days', c.kind === 'days', `days-${i}`, () => (r.cadence = { kind: 'days', weekdays: c.weekdays?.length ? c.weekdays : [new Date().getDay()] })),
     );
-    row.append(top, freq);
+    row.appendChild(freq);
 
     if (c.kind === 'days') {
       const days = document.createElement('div');
@@ -934,7 +1165,11 @@ function renderStreaks() {
   });
 
   state.routines.forEach((r) => {
-    grid.appendChild(Object.assign(document.createElement('div'), { className: 's-name', textContent: r.name, title: r.name }));
+    const name = document.createElement('div');
+    name.className = 's-name';
+    name.title = multiPet() ? `${r.name} · ${forWhom(r)}` : r.name;
+    name.innerHTML = (multiPet() ? avatarsFor(r) : '') + `<span class="s-label">${esc(r.name)}</span>`;
+    grid.appendChild(name);
     days.forEach((k) => {
       let s = careStatus(r, k, tKey);
       const label = s === 'upcoming' && k === tKey ? 'Due today' : STATUS_LABEL[s];
@@ -943,7 +1178,7 @@ function renderStreaks() {
       cell.className = `s-cell ${s}`;
       cell.title = label;
       cell.setAttribute('role', 'img');
-      cell.setAttribute('aria-label', `${r.name}, ${DAYS_LONG[d.getDay()]} ${MONTHS[d.getMonth()]} ${d.getDate()}: ${label}`);
+      cell.setAttribute('aria-label', `${r.name}${multiPet() ? ` (${forWhom(r)})` : ''}, ${DAYS_LONG[d.getDay()]} ${MONTHS[d.getMonth()]} ${d.getDate()}: ${label}`);
       grid.appendChild(cell);
     });
   });
@@ -952,12 +1187,17 @@ function renderStreaks() {
 /* ---------- Year view ---------- */
 let viewYear = new Date().getFullYear();
 let selectedKey = null;
+let yearPet = null; // which pet the split squares compare you with
 
 function renderYear() {
+  if (!petById(yearPet)) yearPet = state.pets[0].id;
+  const yp = petById(yearPet);
+  renderPetChips('yearPets', yearPet, (id) => { yearPet = id; renderYear(); }, false);
+
   $('yearTitle').textContent = viewYear;
   $('nextYear').disabled = viewYear >= new Date().getFullYear();
-  $('legendHow').textContent = `Top-left: you · Bottom-right: ${state.profile.pet}`;
-  $('statSyncLabel').textContent = `In sync with ${state.profile.pet}`;
+  $('legendHow').textContent = `Top-left: you · Bottom-right: ${yp.name}`;
+  $('statSyncLabel').textContent = `In sync with ${yp.name}`;
 
   const tKey = todayKey();
   const grid = $('yearGrid');
@@ -974,10 +1214,11 @@ function renderYear() {
   grid.appendChild(Object.assign(document.createElement('div'), { className: 'm-sync', textContent: 'sync' }));
 
   const yearEntries = [];
+  const yearPairs = []; // { me, pet } for days this pet has a mood
   for (let m = 0; m < 12; m++) {
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'm-label', textContent: MONTHS[m] }));
     const daysInMonth = new Date(viewYear, m + 1, 0).getDate();
-    const monthEntries = [];
+    const monthPairs = [];
     for (let d = 1; d <= 31; d++) {
       const cell = document.createElement('button');
       cell.type = 'button';
@@ -990,16 +1231,17 @@ function renderYear() {
       }
       const key = `${viewYear}-${pad(m + 1)}-${pad(d)}`;
       const e = state.entries[key];
+      const pm = e ? moodOf(yp.id, key) : 0;
       if (e) {
         cell.classList.add('logged');
-        cell.style.background = splitBg(e.me, e.pet);
-        monthEntries.push(e);
+        cell.style.background = splitBg(e.me, pm);
         yearEntries.push(e);
+        if (pm) { monthPairs.push({ me: e.me, pet: pm }); yearPairs.push({ me: e.me, pet: pm }); }
       }
       if (key > tKey) cell.classList.add('future');
       if (key === tKey) cell.classList.add('today');
       if (key === selectedKey) cell.classList.add('selected');
-      cell.setAttribute('aria-label', `${MONTHS[m]} ${d}${e ? `: you ${MOODS[e.me]}, ${state.profile.pet} ${MOODS[e.pet]}` : ''}`);
+      cell.setAttribute('aria-label', `${MONTHS[m]} ${d}${e ? `: you ${MOODS[e.me]}${pm ? `, ${yp.name} ${MOODS[pm]}` : ''}` : ''}`);
       cell.onclick = () => {
         if (key > tKey) return;
         selectedKey = key;
@@ -1007,14 +1249,14 @@ function renderYear() {
       };
       grid.appendChild(cell);
     }
-    const sync = monthEntries.length ? Math.round((monthEntries.filter(inSync).length / monthEntries.length) * 100) + '%' : '—';
+    const sync = monthPairs.length ? Math.round((monthPairs.filter(inSync).length / monthPairs.length) * 100) + '%' : '—';
     grid.appendChild(Object.assign(document.createElement('div'), { className: 'm-sync', textContent: sync }));
   }
 
   // Stats
   $('statDays').textContent = yearEntries.length;
-  $('statSync').textContent = yearEntries.length
-    ? Math.round((yearEntries.filter(inSync).length / yearEntries.length) * 100) + '%'
+  $('statSync').textContent = yearPairs.length
+    ? Math.round((yearPairs.filter(inSync).length / yearPairs.length) * 100) + '%'
     : '—';
   if (yearEntries.length) {
     const mode = (arr) => {
@@ -1022,7 +1264,8 @@ function renderYear() {
       arr.forEach((v) => counts[v]++);
       return counts.indexOf(Math.max(...counts));
     };
-    $('statCommon').innerHTML = face(mode(yearEntries.map((e) => e.me))) + face(mode(yearEntries.map((e) => e.pet)), true);
+    $('statCommon').innerHTML = face(mode(yearEntries.map((e) => e.me)))
+      + (yearPairs.length ? face(mode(yearPairs.map((p) => p.pet)), yp.type) : '');
   } else {
     $('statCommon').textContent = '—';
   }
@@ -1036,12 +1279,17 @@ function renderDetail() {
   if (!selectedKey) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   const e = state.entries[selectedKey];
+  const moods = state.petMoods[selectedKey] || {};
   const dateStr = fromKey(selectedKey).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const petFaces = state.pets.map((p) => {
+    const pm = e ? moods[p.id] : 0;
+    return `<div class="detail-mood">${face(pm || 0, p.type)}<span>${esc(p.name)}${pm ? ` · ${MOODS[pm]}` : ''}</span></div>`;
+  }).join('');
   if (!e) {
     box.innerHTML = `
       <div class="detail-moods">
         <div class="detail-mood">${face(0)}<span>You</span></div>
-        <div class="detail-mood">${face(0, true)}<span>${esc(state.profile.pet)}</span></div>
+        ${petFaces}
       </div>
       <div>
         <h3>${dateStr}</h3>
@@ -1049,14 +1297,15 @@ function renderDetail() {
         <button class="btn ghost" id="editDay">Log this day</button>
       </div>`;
   } else {
+    const qPet = vibe(e.me, moods)?.pet;
     box.innerHTML = `
       <div class="detail-moods">
         <div class="detail-mood">${face(e.me)}<span>You · ${MOODS[e.me]}</span></div>
-        <div class="detail-mood">${face(e.pet, true)}<span>${esc(state.profile.pet)} · ${MOODS[e.pet]}</span></div>
+        ${petFaces}
       </div>
       <div>
         <h3>${dateStr}</h3>
-        <div class="q">${esc(fill(e.q))}</div>
+        <div class="q">${esc(fill(e.q, qPet))}</div>
         <p class="answer">${e.a ? esc(e.a) : '<span class="muted">No answer written.</span>'}</p>
         <button class="btn ghost" id="editDay">Edit this day</button>
       </div>`;
@@ -1074,12 +1323,24 @@ function switchTab(tab) {
 }
 
 /* ---------- Settings ---------- */
-let settingsType;
+let settingsPets = [];
+function drawSettingsPets() {
+  renderPetEditor('setPets', settingsPets, 'set', {
+    onChange: () => $('setAddPet').classList.toggle('hidden', settingsPets.length >= MAX_PETS),
+    onRemove: (p) => {
+      const saved = petById(p.id);
+      if (!saved) return true; // added just now, nothing to lose
+      const own = state.routines.filter((r) => r.pet === p.id).length;
+      return confirm(`Remove ${saved.name}?` + (own ? ` Their ${own} care to-do${own > 1 ? 's' : ''} will be removed too.` : '')
+        + ' Their past moods stay in your backups. This happens when you press Save.');
+    },
+  });
+  $('setAddPet').classList.toggle('hidden', settingsPets.length >= MAX_PETS);
+}
 function openSettings() {
   $('setName').value = state.profile.name;
-  $('setPet').value = state.profile.pet;
-  settingsType = state.profile.petType;
-  renderTypeButtons('setTypes', settingsType, (id) => (settingsType = id));
+  settingsPets = structuredClone(state.pets);
+  drawSettingsPets();
   $('settings').classList.remove('hidden');
 }
 function closeSettings() { $('settings').classList.add('hidden'); }
@@ -1102,11 +1363,15 @@ function importData(file) {
       state = {
         profile: data.profile,
         entries: data.entries,
-        recentQ: data.recentQ || [],
-        // Backups made before care to-dos existed get the starter list.
-        routines: Array.isArray(data.routines) ? data.routines : defaultRoutines(),
-        care: data.care && typeof data.care === 'object' ? data.care : {},
+        recentQ: data.recentQ,
+        routines: data.routines,
+        care: data.care,
+        pets: data.pets,
+        petMoods: data.petMoods,
       };
+      // Older backups (before care to-dos or multiple pets) get filled in here.
+      migrate();
+      syncProfile();
       persist();
       closeSettings();
       startApp();
@@ -1133,7 +1398,7 @@ $('nextDay').onclick = () => shiftDay(1);
 $('datePick').onchange = (e) => e.target.value && setDate(e.target.value);
 $('answer').oninput = (e) => (draft.a = e.target.value);
 $('shuffleQ').onclick = () => {
-  draft.q = pickQuestion(bucketFor(draft.me, draft.pet), draft.q);
+  draft.q = pickQuestion(vibe(draft.me, draft.pets).bucket, draft.q);
   renderToday();
 };
 $('saveBtn').onclick = saveEntry;
@@ -1144,14 +1409,24 @@ $('closeSettings').onclick = closeSettings;
 $('settings').onclick = (e) => { if (e.target.id === 'settings') closeSettings(); };
 $('saveSettings').onclick = () => {
   const name = $('setName').value.trim();
-  const pet = $('setPet').value.trim();
-  if (!name || !pet) return toast('Names can’t be empty');
-  state.profile = { name, pet, petType: settingsType };
+  const pets = settingsPets.map((p) => ({ ...p, name: p.name.trim() }));
+  if (!name || pets.some((p) => !p.name)) return toast('Names can’t be empty');
+  // Removed pets take their own to-dos with them. Shared to-dos stay.
+  const keep = new Set(pets.map((p) => p.id));
+  state.routines = state.routines.filter((r) => r.pet === 'all' || keep.has(r.pet));
+  state.pets = pets;
+  state.profile.name = name;
+  syncProfile();
   persist();
   closeSettings();
   renderToday();
   if (!$('yearView').classList.contains('hidden')) renderYear();
   toast('Saved');
+};
+$('setAddPet').onclick = () => {
+  addPetTo(settingsPets);
+  drawSettingsPets();
+  $(`set-pet-${settingsPets.length - 1}`).focus();
 };
 $('editCare').onclick = () => openCareEditor(false);
 $('addRoutine').onclick = () => {
@@ -1174,7 +1449,7 @@ $('importBtn').onclick = () => $('importFile').click();
 $('importFile').onchange = (e) => e.target.files[0] && importData(e.target.files[0]);
 $('resetBtn').onclick = () => {
   if (confirm('Erase all entries and start over? This can’t be undone.')) {
-    state = { profile: null, entries: {}, recentQ: [], routines: defaultRoutines(), care: {} };
+    state = { profile: null, entries: {}, recentQ: [], routines: defaultRoutines(), care: {}, pets: [], petMoods: {} };
     persist();
     closeSettings();
     showSetup();
