@@ -18,7 +18,7 @@ We're two product designers building our first "vibe coded" project together. Th
 
 - Each day, you log **your mood and each pet's mood** (5 levels: 1 Rough, 2 Meh, 3 Okay, 4 Good, 5 Great). You can have **up to 4 pets**.
 - Then you answer **one question**, matched to how the day went (see "Question decks").
-- The **year view** shows each day as a **split square**: your mood on the top-left, your pet's on the bottom-right. With several pets, pet chips above the grid pick which pet to compare with. Tap a day to see the details or edit it.
+- The **year view** shows each day as a **blended tile**: a diagonal gradient from your mood's color (top-left) to your pet's (bottom-right). With several pets, pet chips above the grid pick which pet to compare with. Tap a day to see the details or edit it.
 - **"In sync"** means the two moods are within one step of each other. There's a sync score per month and for the year.
 - First-run setup is a **two-step flow**: your name, then each pet's name and type (dog, cat, bunny, or other), with "+ Add another pet". Pet type changes the ears on the mood faces.
 - Settings include renaming, adding, editing and removing pets (removing a pet removes its own care to-dos; its past moods stay in the data), **download backup** and **restore backup** (JSON), and erase everything.
@@ -76,7 +76,8 @@ The style matches our earlier onboarding work: calm, editorial and warm.
 - **Primary action:** raspberry `#B84E6B`, a full-width pill button.
 - **Chips:** pill outlines. The selected chip is filled ink `#231F20`.
 - **Stepped flows** have a back chevron, "Step X of Y," and progress bars (filled ones in raspberry).
-- **Mood palette** (pastel, cool → warm): `--m1 #B9CBE4`, `--m2 #D4C9EE`, `--m3 #E8D9C8`, `--m4 #F2DA9E`, `--m5 #E9B9C7`.
+- **Mood palette** ("Clear steps", red → yellow → green): `--m1 #F3BDB6` Rough, `--m2 #F1C08F` Meh, `--m3 #E9CD6E` Okay, `--m4 #A8CB7E` Good, `--m5 #6FAE8A` Great. Each step is a little deeper than the last, so the scale still reads with red–green colour blindness. Keep that if you tweak it (check with the colour-blind preview in `explorations/mood-palettes.html`).
+- **Day tiles** are a "hue blend": `splitBg()` draws a 135° gradient in the OKLCH color space (15% → 85%), so red → green passes through yellow, not grey. Browsers without OKLCH gradients get a plain gradient.
 - All colors and fonts are CSS variables in `:root` at the top of **`foundations.css`**. Change them there, not inline or per page.
 
 ## Workflow

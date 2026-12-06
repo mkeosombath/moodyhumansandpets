@@ -1,6 +1,6 @@
 # Moodmates
 
-A daily mood log for you and your pets. Each day you log your own mood and each pet's (up to 4), then answer one small question. The year view shows every day as a split square: your mood on the top-left and your pet's on the bottom-right, so you can see when you two were in sync.
+A daily mood log for you and your pets. Each day you log your own mood and each pet's (up to 4), then answer one small question. The year view shows every day as a blended tile, from your mood's color (top-left) to your pet's (bottom-right), so you can see when you two were in sync. Moods run from red (Rough) through yellow (Okay) to green (Great).
 
 ## Project brief (share this with your AI tool at the start of each session)
 
