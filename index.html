@@ -45,7 +45,11 @@
   .today-square { display: flex; align-items: center; gap: 12px; font-size: 15px; }
   .square-lg { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(35,31,32,.25); }
   .squares { display: flex; gap: 6px; flex: none; }
-  .picker h3 { display: flex; align-items: center; gap: 10px; min-height: 26px; } /* same height with or without an avatar */
+  /* Several pets: titles get avatars (and stay the same height with or without one).
+     With an odd number of cards, "You" spans the top row so the pets pair up below. */
+  .pickers.multi .picker h3 { display: flex; align-items: center; gap: 10px; min-height: 26px; }
+  .pickers .picker.wide { grid-column: 1 / -1; }
+  @media (min-width: 681px) { .pickers .picker.wide .faces { max-width: calc(50% - 32px); } } /* faces as wide as in a half card */
 
   /* Pet editor (setup step 2 + settings) */
   .pet-edit { padding: 18px 0; border-top: 1px solid var(--line); }
@@ -745,6 +749,8 @@ function pickQuestion(bucket, exclude) {
 }
 
 const allMoodsIn = () => draft.me && state.pets.every((p) => draft.pets[p.id]);
+// The question deck for the current draft. 'mid' when no current pet has a mood (a saved day whose pets were removed).
+const bucketNow = () => vibe(draft.me, draft.pets)?.bucket || 'mid';
 
 function loadDraft() {
   const e = state.entries[currentDate];
@@ -778,9 +784,11 @@ function renderFaces(container, pet) {
 function renderPickers() {
   const box = $('pickers');
   box.innerHTML = '';
+  box.classList.toggle('multi', multiPet());
+  const oddCount = multiPet() && (state.pets.length + 1) % 2 === 1; // you + 2 pets, you + 4 pets
   [null, ...state.pets].forEach((pet) => {
     const card = document.createElement('div');
-    card.className = 'card picker';
+    card.className = 'card picker' + (!pet && oddCount ? ' wide' : '');
     const h = document.createElement('h3');
     h.innerHTML = pet ? `${multiPet() ? avatar(pet) : ''}${esc(pet.name)}` : `You, ${esc(state.profile.name)}`;
     const faces = document.createElement('div');
@@ -815,14 +823,14 @@ function renderToday() {
 
   renderPickers();
 
-  // Show the question once everyone has a mood. A saved day stays open even if a pet was added later.
+  // Show the question once everyone has a mood. A saved day always stays open, even if pets
+  // were added or removed since (its answer must never be hidden).
   const existing = state.entries[currentDate];
-  const anyPet = state.pets.some((p) => draft.pets[p.id]);
-  const ready = allMoodsIn() || (existing && draft.me && anyPet);
+  const ready = allMoodsIn() || (existing && draft.me);
   $('questionCard').classList.toggle('hidden', !ready);
   if (ready) {
-    if (!draft.q) draft.q = pickQuestion(vibe(draft.me, draft.pets).bucket);
-    $('qText').textContent = fill(draft.q, vibe(draft.me, draft.pets).pet);
+    if (!draft.q) draft.q = pickQuestion(bucketNow());
+    $('qText').textContent = fill(draft.q, vibe(draft.me, draft.pets)?.pet);
     if (document.activeElement !== $('answer')) $('answer').value = draft.a || '';
     const sq = $('todaySquares');
     sq.innerHTML = '';
@@ -833,7 +841,7 @@ function renderToday() {
       s.style.background = splitBg(draft.me, draft.pets[p.id]);
       sq.appendChild(s);
     });
-    $('squareCaption').textContent = syncCaption(draft.me, draft.pets);
+    $('squareCaption').textContent = syncCaption(draft.me, draft.pets) || 'No pet moods logged for this day';
     $('saveBtn').textContent = existing ? 'Update entry' : (isToday ? 'Save today' : 'Save this day');
     $('savedNote').textContent = existing
       ? `Saved ${new Date(existing.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
@@ -857,9 +865,12 @@ function shiftDay(n) {
 
 function saveEntry() {
   const logged = state.pets.filter((p) => draft.pets[p.id]);
-  if (!draft.me || !logged.length) return;
-  // entries[day].pet keeps the first pet's mood (or the first one logged), like before.
-  const entry = { me: draft.me, pet: draft.pets[state.pets[0].id] || draft.pets[logged[0].id], q: draft.q, a: $('answer').value.trim(), updatedAt: Date.now() };
+  const existing = state.entries[currentDate];
+  // New days need at least one pet's mood. Saved days can always be updated, even if their pets were removed.
+  if (!draft.me || (!logged.length && !existing)) return;
+  // entries[day].pet keeps the first pet's mood (or the first one logged, or what was saved before), like before.
+  const petMood = draft.pets[state.pets[0].id] || (logged.length ? draft.pets[logged[0].id] : existing.pet);
+  const entry = { me: draft.me, pet: petMood, q: draft.q, a: $('answer').value.trim(), updatedAt: Date.now() };
   state.entries[currentDate] = entry;
   // Keep moods of pets that were removed, so their history isn't lost.
   state.petMoods[currentDate] = { ...(state.petMoods[currentDate] || {}), ...draft.pets };
@@ -867,6 +878,7 @@ function saveEntry() {
   persist();
   loadDraft();
   renderToday();
+  if (!logged.length) return toast('Entry updated');
   const allSync = logged.every((p) => inSync({ me: entry.me, pet: draft.pets[p.id] }));
   toast(allSync ? `Logged! ${youAnd(logged)} are in sync` : 'Logged for today');
 }
@@ -1398,7 +1410,7 @@ $('nextDay').onclick = () => shiftDay(1);
 $('datePick').onchange = (e) => e.target.value && setDate(e.target.value);
 $('answer').oninput = (e) => (draft.a = e.target.value);
 $('shuffleQ').onclick = () => {
-  draft.q = pickQuestion(vibe(draft.me, draft.pets).bucket, draft.q);
+  draft.q = pickQuestion(bucketNow(), draft.q);
   renderToday();
 };
 $('saveBtn').onclick = saveEntry;
