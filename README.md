@@ -1,6 +1,6 @@
 # Moodmates
 
-A daily mood log for you and your pet. Each day you log your own mood and your pet's, then answer one small question. The year view shows every day as a split square: your mood on the top-left and your pet's on the bottom-right, so you can see when you two were in sync.
+A daily mood log for you and your pets. Each day you log your own mood and each pet's (up to 4), then answer one small question. The year view shows every day as a split square: your mood on the top-left and your pet's on the bottom-right, so you can see when you two were in sync.
 
 ## Project brief (share this with your AI tool at the start of each session)
 
@@ -13,8 +13,10 @@ A daily mood log for you and your pet. Each day you log your own mood and your p
   profile: { name, pet, petType },          // petType: dog | cat | bunny | other
   entries: { "YYYY-MM-DD": { me: 1-5, pet: 1-5, q, a, updatedAt } },
   recentQ: [ ...recent questions, so they don't repeat ],
-  routines: [ { id, name, cadence, since, past? } ],  // care to-dos; since = day it was added; past = old schedules
-  care: { "YYYY-MM-DD": { routineId: completedAtMs } }
+  routines: [ { id, name, cadence, since, past?, pet } ],  // care to-dos; pet = pet id or 'all' (shared)
+  care: { "YYYY-MM-DD": { routineId: completedAtMs } },
+  pets: [ { id, name, type, color } ],          // up to 4 pets
+  petMoods: { "YYYY-MM-DD": { petId: 1-5 } }    // every pet's mood per day
 }
 ```
 
@@ -36,6 +38,7 @@ A daily mood log for you and your pet. Each day you log your own mood and your p
 - [x] MVP: daily log, question deck, year view, sync score, backup and restore
 - [x] Hosted on GitHub Pages
 - [x] Care to-dos and care streaks
+- [x] Multiple pets
 - [ ] Photos on entries
 - [ ] Filter the year view (just you, just your pet, only in-sync days)
 - [ ] "On this day last year" memories

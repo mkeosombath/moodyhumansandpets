@@ -29,6 +29,11 @@
   --m3: #E8D9C8;
   --m4: #F2DA9E;
   --m5: #E9B9C7;
+  /* pet avatar colors: one per pet, up to 4 (ink initials on top) */
+  --pet1: #F3D9C4;
+  --pet2: #D8E3F5;
+  --pet3: #DCE8D5;
+  --pet4: #F4E3B5;
   --radius: 24px;
   --display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
   --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -147,3 +152,26 @@ h1, h2, h3 { margin: 0; }
 .badge.done { background: var(--empty); color: var(--ink); }
 .badge.due { background: var(--accent-soft); color: var(--accent); }
 .badge.next { border: 1px dashed var(--track); color: var(--muted-ink); }
+
+/* Pet avatars: a pastel circle with the pet's initial. Set the color with
+   style="background: var(--pet1)" … var(--pet4). Stack several with .avatar-stack. */
+.avatar {
+  width: 26px; height: 26px; flex: none; border-radius: 999px;
+  display: inline-grid; place-items: center;
+  background: var(--pet1); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1;
+}
+.avatar.sm { width: 20px; height: 20px; font-size: 10px; }
+.avatar-stack { display: inline-flex; flex: none; }
+.avatar-stack .avatar + .avatar { margin-left: -6px; border: 1.5px solid var(--card); }
+
+/* Pet chips: a .chips row of pets to pick from (avatar + name) */
+.pet-chips { gap: 8px; }
+.pet-chips .chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 9px; font-size: 15px; }
+.pet-chips .chip.no-avatar { padding: 0 16px; }
+
+/* Dashed "+ Add …" button */
+.add-btn {
+  width: 100%; min-height: 48px; margin-top: 12px; border: 1px dashed var(--track); background: var(--bg);
+  border-radius: 999px; font-weight: 500;
+}
+.add-btn:hover { border-color: var(--ink); }
