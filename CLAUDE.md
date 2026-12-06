@@ -33,16 +33,15 @@ We're two product designers building our first "vibe coded" project together. Th
 | File | What it is |
 |---|---|
 | `foundations.css` | The shared design system: color and font variables, plus shared components. **Every page links it.** |
-| `index.html` | The mood log (setup, Today, Year, Settings). |
-| `todo.html` | *(coming)* The to-do list, adapted from a design exploration. |
+| `index.html` | The app: setup, Today (moods, question, **care to-dos**), Year (mood grid, **care streaks**), Settings. |
 | `explorations/` | Original design explorations, kept as reference. **Not** the source of truth for styling. |
 
 **Adding a new page:**
 1. Start the page with `<link rel="stylesheet" href="foundations.css" />` before its own `<style>`.
-2. Use the shared components first (`.card`, `.btn`, `.btn.block`, `.btn.ghost`, `.chip`, `.field`, `.tab`, `.icon-btn`, `.display`, stepped-flow pieces, `.toast`). Only write page-specific CSS for things that don't exist yet.
+2. Use the shared components first (`.card`, `.btn`, `.btn.block`, `.btn.ghost`, `.small-btn`, `.chip`, `.pill`, `.badge`, `.check`, `.field`, `.tab`, `.icon-btn`, `.display`, stepped-flow pieces, `.toast`). Only write page-specific CSS for things that don't exist yet.
 3. Use the variables (`var(--accent)`, `var(--line)`, `var(--display)` and so on). **Never hardcode a hex color or font name in a page.**
 4. When adapting an exploration with a different look, keep its **structure and interactions** but restyle it to these foundations. If it needs a genuinely new pattern, add it to `foundations.css` so every page can use it, and tell us.
-5. If the page stores data, give it its **own** localStorage key (e.g. `moodmates-todo:v1`). Never change the shape of `moodmates:v1` without a migration.
+5. If the feature stores data, add it as a **new section** inside `moodmates:v1` (like `routines` and `care`), so backup and restore cover it. Give older saves and backups a default for that section when they load (a migration), and never change the shape of an existing section.
 
 ## Code map (`index.html`)
 
@@ -52,11 +51,14 @@ We're two product designers building our first "vibe coded" project together. Th
   {
     profile: { name, pet, petType },          // petType: dog | cat | bunny | other
     entries: { "YYYY-MM-DD": { me: 1-5, pet: 1-5, q, a, updatedAt } },
-    recentQ: [ ...last 12 questions asked, to avoid repeats ]
+    recentQ: [ ...last 12 questions asked, to avoid repeats ],
+    routines: [ { id, name, cadence, since } ],     // care to-dos; since = day it was added
+    care: { "YYYY-MM-DD": { routineId: completedAtMs } }
   }
   ```
   Date keys use the **local** date (`toKey()`), not UTC.
 - **Question decks:** the `QUESTIONS` object has four decks: `low` (average mood ≤ 2), `mid`, `high` (average ≥ 4), and `split` (moods 3+ steps apart). `{pet}` and `{name}` are filled in by `fill()`. A question is picked once both moods are chosen. If the vibe changes before anything's written, it swaps automatically. Users can shuffle.
+- **Care to-dos:** `cadence` is `{ kind: 'daily' }`, `{ kind: 'everyOtherDay', anchor }` or `{ kind: 'days', weekdays: [0-6] }` (0 = Sunday). `isDue()`, `nextDue()` and `cadenceLabel()` hold the rules. The Today card (`renderCare()`) counts only tasks due that day (plus extra ones you checked). The editor modal is `#careEdit`; the "Care streaks" week grid on the Year view is `renderStreaks()`. Saves from before care to-dos get `defaultRoutines()`.
 - **Faces:** `face(level, isPet)` draws inline SVG line faces. Pets get ears by `petType`.
 - **Views:** setup (`#setup`), today (`#todayView`), year (`#yearView`), settings modal (`#settings`).
 - Any user text that goes into innerHTML must go through `esc()`.
@@ -84,7 +86,7 @@ The style matches our earlier onboarding work: calm, editorial and warm.
 
 - [x] MVP: two-step setup, daily log, question decks, year view, sync score, backup and restore
 - [x] Get it hosted: GitHub Pages at https://mkeosombath.github.io/moodyhumansandpets/
-- [ ] To-do list page (`todo.html`), built on `foundations.css`
+- [x] Care to-dos on Today + care streaks on Year, built on `foundations.css`
 - [ ] Photos on entries
 - [ ] Year view filters (just you, just your pet, only in-sync days)
 - [ ] "On this day last year" memories

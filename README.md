@@ -12,7 +12,9 @@ A daily mood log for you and your pet. Each day you log your own mood and your p
 {
   profile: { name, pet, petType },          // petType: dog | cat | bunny | other
   entries: { "YYYY-MM-DD": { me: 1-5, pet: 1-5, q, a, updatedAt } },
-  recentQ: [ ...recent questions, so they don't repeat ]
+  recentQ: [ ...recent questions, so they don't repeat ],
+  routines: [ { id, name, cadence, since } ],     // care to-dos; since = day it was added
+  care: { "YYYY-MM-DD": { routineId: completedAtMs } }
 }
 ```
 
@@ -33,7 +35,7 @@ A daily mood log for you and your pet. Each day you log your own mood and your p
 
 - [x] MVP: daily log, question deck, year view, sync score, backup and restore
 - [x] Hosted on GitHub Pages
-- [ ] To-do list page (`todo.html`)
+- [x] Care to-dos and care streaks
 - [ ] Photos on entries
 - [ ] Filter the year view (just you, just your pet, only in-sync days)
 - [ ] "On this day last year" memories
