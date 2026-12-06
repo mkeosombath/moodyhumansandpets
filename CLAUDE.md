@@ -26,7 +26,22 @@ We're two product designers building our first "vibe coded" project together. Th
 ### Decisions we've made
 - **Solo version first.** There's no backend yet. Data lives in the browser's localStorage, so each visitor gets their own private log.
 - **Friends view comes later** as a "shared circle": you create a circle, share a code, and friends join. It'll probably use Supabase. **Privacy rule for that:** sharing is opt-in, and by default friends see mood colors only, never journal answers.
-- Keep it a **single `index.html` file** (plain HTML, CSS and JS, no framework, no build step) until it genuinely gets hard to manage. If we outgrow it, propose a split and wait for our OK.
+- Plain HTML, CSS and JS: **no framework, no build step.** Each feature is **one self-contained `.html` page** that links the shared `foundations.css`. If a page outgrows a single file, propose a split and wait for our OK.
+
+## Pages and files
+
+| File | What it is |
+|---|---|
+| `foundations.css` | The shared design system: color and font variables, plus shared components. **Every page links it.** |
+| `index.html` | The app: setup, Today (moods, question, **care to-dos**), Year (mood grid, **care streaks**), Settings. |
+| `explorations/` | Original design explorations, kept as reference. **Not** the source of truth for styling. |
+
+**Adding a new page:**
+1. Start the page with `<link rel="stylesheet" href="foundations.css" />` before its own `<style>`.
+2. Use the shared components first (`.card`, `.btn`, `.btn.block`, `.btn.ghost`, `.small-btn`, `.chip`, `.pill`, `.badge`, `.check`, `.field`, `.tab`, `.icon-btn`, `.display`, stepped-flow pieces, `.toast`). Only write page-specific CSS for things that don't exist yet.
+3. Use the variables (`var(--accent)`, `var(--line)`, `var(--display)` and so on). **Never hardcode a hex color or font name in a page.**
+4. When adapting an exploration with a different look, keep its **structure and interactions** but restyle it to these foundations. If it needs a genuinely new pattern, add it to `foundations.css` so every page can use it, and tell us.
+5. If the feature stores data, add it as a **new section** inside `moodmates:v1` (like `routines` and `care`), so backup and restore cover it. Give older saves and backups a default for that section when they load (a migration), and never change the shape of an existing section.
 
 ## Code map (`index.html`)
 
@@ -58,19 +73,20 @@ The style matches our earlier onboarding work: calm, editorial and warm.
 - **Chips:** pill outlines. The selected chip is filled ink `#231F20`.
 - **Stepped flows** have a back chevron, "Step X of Y," and progress bars (filled ones in raspberry).
 - **Mood palette** (pastel, cool → warm): `--m1 #B9CBE4`, `--m2 #D4C9EE`, `--m3 #E8D9C8`, `--m4 #F2DA9E`, `--m5 #E9B9C7`.
-- All colors and fonts are CSS variables at the top of `<style>`. Change them there, not inline.
+- All colors and fonts are CSS variables in `:root` at the top of **`foundations.css`**. Change them there, not inline or per page.
 
 ## Workflow
 
 - We both work in this GitHub repo. **Work on a branch** (e.g. `year-filters`) and open a pull request into `main`. Don't commit straight to `main` unless we say so.
 - Write clear commit messages and tell us what you committed.
-- Hosting is a static host (Netlify, Vercel, or GitHub Pages) that deploys `main` automatically. Pull requests get **preview links**, which we use for design review.
+- Hosting is **GitHub Pages**, which deploys `main` automatically. Pull requests don't get preview links, so review a branch locally (below) before merging.
 - To test locally, open `index.html` in a browser. To test with the fonts loading properly, run a local server: `python3 -m http.server` then visit `http://localhost:8000`.
 
 ## Roadmap
 
 - [x] MVP: two-step setup, daily log, question decks, year view, sync score, backup and restore
-- [ ] Get it hosted (GitHub repo → Netlify, Vercel or GitHub Pages)
+- [x] Get it hosted: GitHub Pages at https://mkeosombath.github.io/moodyhumansandpets/
+- [x] Care to-dos on Today + care streaks on Year, built on `foundations.css`
 - [ ] Photos on entries
 - [ ] Year view filters (just you, just your pet, only in-sync days)
 - [ ] "On this day last year" memories
