@@ -4,7 +4,7 @@ A daily mood log for you and your pet. Each day you log your own mood and your p
 
 ## Project brief (share this with your AI tool at the start of each session)
 
-**What it is:** A single-page web app (`index.html`). Plain HTML, CSS and JavaScript, with no frameworks and no build step.
+**What it is:** A small web app made of plain HTML, CSS and JavaScript pages, with no frameworks and no build step. `index.html` is the mood log. Every page shares one design system, `foundations.css`.
 
 **Data:** Saved in the browser with localStorage under the key `moodmates:v1`. The shape is:
 
@@ -25,13 +25,15 @@ A daily mood log for you and your pet. Each day you log your own mood and your p
 **Visual direction:** Calm and editorial, matching our earlier onboarding work. Warm off-white background (`#FAF6F1`), condensed serif headlines (Instrument Serif), Inter for body text, raspberry pill buttons (`#B84E6B`), a pastel mood palette, thin 1px borders, pill chips, and no shadows. Mood faces are simple line drawings with ears that match the pet type.
 
 **Design rules:**
-- Keep it one file until it gets hard to manage.
-- Change colors and fonts through the CSS variables at the top of the file.
+- Each feature is one self-contained `.html` page that links `foundations.css`.
+- Change colors, fonts and shared components in `foundations.css`, never per page. See `CLAUDE.md` → "Adding a new page".
 - Don't change the data shape without a migration, or existing entries will break.
 
 ## Roadmap
 
 - [x] MVP: daily log, question deck, year view, sync score, backup and restore
+- [x] Hosted on GitHub Pages
+- [ ] To-do list page (`todo.html`)
 - [ ] Photos on entries
 - [ ] Filter the year view (just you, just your pet, only in-sync days)
 - [ ] "On this day last year" memories
@@ -43,7 +45,11 @@ Double-click `index.html` to open it in your browser. That's it.
 
 ## Put it online
 
-1. Create a GitHub repo and add `index.html` and `README.md`. GitHub Desktop is the easiest way.
+It's live on GitHub Pages: https://mkeosombath.github.io/moodyhumansandpets/
+
+How it was set up:
+
+1. Create a GitHub repo and add the project files. GitHub Desktop is the easiest way.
 2. Pick a host:
    - **GitHub Pages:** in the repo, go to Settings → Pages → Deploy from branch → `main`. Your site appears at `yourname.github.io/repo-name`.
    - **Netlify or Vercel:** sign in with GitHub, import the repo, and deploy. You'll get a preview link for every pull request, which works well for design reviews.
