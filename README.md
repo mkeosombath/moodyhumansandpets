@@ -12,7 +12,9 @@ A daily mood log for you and your pet. Each day you log your own mood and your p
 {
   profile: { name, pet, petType },          // petType: dog | cat | bunny | other
   entries: { "YYYY-MM-DD": { me: 1-5, pet: 1-5, q, a, updatedAt } },
-  recentQ: [ ...recent questions, so they don't repeat ]
+  recentQ: [ ...recent questions, so they don't repeat ],
+  routines: [ { id, name, cadence, since } ],     // care to-dos; since = day it was added
+  care: { "YYYY-MM-DD": { routineId: completedAtMs } }
 }
 ```
 

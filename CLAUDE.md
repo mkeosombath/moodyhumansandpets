@@ -36,11 +36,14 @@ We're two product designers building our first "vibe coded" project together. Th
   {
     profile: { name, pet, petType },          // petType: dog | cat | bunny | other
     entries: { "YYYY-MM-DD": { me: 1-5, pet: 1-5, q, a, updatedAt } },
-    recentQ: [ ...last 12 questions asked, to avoid repeats ]
+    recentQ: [ ...last 12 questions asked, to avoid repeats ],
+    routines: [ { id, name, cadence, since } ],     // care to-dos; since = day it was added
+    care: { "YYYY-MM-DD": { routineId: completedAtMs } }
   }
   ```
   Date keys use the **local** date (`toKey()`), not UTC.
 - **Question decks:** the `QUESTIONS` object has four decks: `low` (average mood ≤ 2), `mid`, `high` (average ≥ 4), and `split` (moods 3+ steps apart). `{pet}` and `{name}` are filled in by `fill()`. A question is picked once both moods are chosen. If the vibe changes before anything's written, it swaps automatically. Users can shuffle.
+- **Care to-dos:** `cadence` is `{ kind: 'daily' }`, `{ kind: 'everyOtherDay', anchor }` or `{ kind: 'days', weekdays: [0-6] }` (0 = Sunday). `isDue()`, `nextDue()` and `cadenceLabel()` hold the rules. The Today card (`renderCare()`) counts only tasks due that day (plus extra ones you checked). The editor modal is `#careEdit`; the "Care streaks" week grid on the Year view is `renderStreaks()`. Saves from before care to-dos get `defaultRoutines()`.
 - **Faces:** `face(level, isPet)` draws inline SVG line faces. Pets get ears by `petType`.
 - **Views:** setup (`#setup`), today (`#todayView`), year (`#yearView`), settings modal (`#settings`).
 - Any user text that goes into innerHTML must go through `esc()`.
