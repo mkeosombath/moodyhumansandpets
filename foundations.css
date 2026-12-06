@@ -23,12 +23,14 @@
   --accent-ink: #FFFFFF;
   --accent-soft: #F6E3E8;  /* soft raspberry wash: due badges, progress pills, banner */
   --muted-ink: #6F6762;    /* darker muted for small text that needs 4.5:1 contrast */
-  /* mood scale: 1 rough → 5 great (pastels, cool → warm) */
-  --m1: #B9CBE4;
-  --m2: #D4C9EE;
-  --m3: #E8D9C8;
-  --m4: #F2DA9E;
-  --m5: #E9B9C7;
+  /* mood scale: 1 rough → 5 great. "Clear steps": red → yellow → green, each step a little
+     deeper than the last so it still reads with red–green colour blindness.
+     See explorations/mood-palettes.html. */
+  --m1: #F3BDB6;  /* Rough: light blush */
+  --m2: #F1C08F;  /* Meh: apricot */
+  --m3: #E9CD6E;  /* Okay: butter yellow */
+  --m4: #A8CB7E;  /* Good: pistachio */
+  --m5: #6FAE8A;  /* Great: deep green */
   /* pet avatar colors: one per pet, up to 4 (ink initials on top) */
   --pet1: #F3D9C4;
   --pet2: #D8E3F5;
@@ -59,7 +61,7 @@ header {
   margin-bottom: 28px; flex-wrap: wrap;
 }
 .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-size: 30px; }
-.brand .logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--m5) 50%, var(--m1) 50%); border: 1px solid var(--ink); }
+.brand .logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--m5) 15%, var(--m1) 85%); background: linear-gradient(in oklch 135deg, var(--m5) 15%, var(--m1) 85%); border: 1px solid var(--ink); }
 nav { display: flex; gap: 8px; align-items: center; }
 .tabs { display: flex; gap: 8px; }
 .tab {

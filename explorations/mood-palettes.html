@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mood palettes · Moodmates exploration</title>
+<link rel="stylesheet" href="../foundations.css" />
+<style>
+  /* Exploration page: compares red → yellow → green mood palettes and tile styles.
+     The palettes below are candidates, not the source of truth. The chosen one moves into
+     foundations.css (--m1 … --m5). */
+  .wrap { max-width: 980px; }
+  .intro h1 { font-size: 56px; margin: 8px 0 10px; }
+  .intro p { color: var(--muted-ink); line-height: 1.55; max-width: 620px; margin: 0 0 24px; }
+
+  .controls { position: sticky; top: 12px; z-index: 5; display: grid; gap: 10px; margin-bottom: 20px; padding: 16px 20px; }
+  .control-row { display: flex; align-items: baseline; gap: 12px; }
+  .control-row .k { width: 64px; flex: none; font-size: 14px; color: var(--muted-ink); }
+  .control-row .chips { flex: 1; min-width: 0; gap: 8px; }
+  @media (max-width: 640px) { .control-row { flex-direction: column; gap: 6px; } .controls { position: static; } }
+  .controls .chip { padding: 9px 16px; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+  .mini-scale { display: inline-flex; gap: 2px; }
+  .mini-scale i { width: 10px; height: 10px; border-radius: 3px; display: block; }
+
+  section.card { margin-bottom: 16px; }
+  section h2 { font-family: var(--display); font-weight: 400; font-size: 36px; line-height: 1.05; margin-bottom: 4px; }
+  section .sub { color: var(--muted-ink); font-size: 15px; margin: 0 0 20px; }
+
+  /* Scale */
+  .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .step { display: flex; flex-direction: column; gap: 8px; }
+  .swatch { height: 64px; border-radius: 16px; }
+  .step .name { font-weight: 500; }
+  .step .hex { font-size: 13px; color: var(--muted-ink); font-variant-numeric: tabular-nums; }
+  .step .faces { display: flex; gap: 6px; }
+  .step .faces svg { width: 44px; height: 44px; }
+  @media (max-width: 640px) { .scale { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .swatch { height: 44px; } .step .faces svg { width: 30px; height: 30px; } .step .hex { font-size: 11px; } }
+
+  /* Tile examples */
+  .examples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  @media (max-width: 640px) { .examples { grid-template-columns: repeat(2, 1fr); } }
+  .ex { display: flex; flex-direction: column; gap: 10px; }
+  .tile-lg { aspect-ratio: 1; border-radius: 22px; box-shadow: inset 0 0 0 1px rgba(35,31,32,.12); }
+  .ex .cap { font-size: 14px; line-height: 1.4; }
+  .ex .cap b { font-weight: 500; }
+  .ex .cap span { color: var(--muted-ink); }
+
+  /* Year grid */
+  .grid-scroll { overflow-x: auto; padding-bottom: 6px; }
+  .year-grid { display: grid; grid-template-columns: 34px repeat(31, 18px) 44px; gap: 3px; align-items: center; min-width: max-content; }
+  .m-label, .m-sync { font-size: 13px; color: var(--muted); }
+  .m-sync { text-align: right; }
+  .day-head { font-size: 10px; color: var(--muted); text-align: center; }
+  .cell { width: 18px; height: 18px; border-radius: 5px; background: var(--empty); }
+  .cell.logged { box-shadow: inset 0 0 0 1px rgba(35,31,32,.14); }
+  .cell.blank { visibility: hidden; }
+  .cell.future { opacity: .45; }
+
+  /* All palettes at once */
+  .compare { display: grid; gap: 10px; }
+  .cmp-row {
+    display: grid; grid-template-columns: 150px 150px 1fr; gap: 16px; align-items: center;
+    border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px; background: var(--card); text-align: left;
+  }
+  .cmp-row[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .cmp-row .nm { font-weight: 500; }
+  .cmp-row .nm small { display: block; font-weight: 400; font-size: 13px; color: var(--muted-ink); margin-top: 2px; }
+  .cmp-row .sw5 { display: flex; gap: 4px; }
+  .cmp-row .sw5 i { flex: 1; height: 28px; border-radius: 8px; display: block; }
+  .strip { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 14px); grid-auto-columns: 14px; gap: 3px; overflow: hidden; }
+  .strip i { width: 14px; height: 14px; border-radius: 4px; display: block; }
+  @media (max-width: 640px) { .cmp-row { grid-template-columns: 1fr 1fr; } .strip { grid-column: 1 / -1; } }
+
+  .note { font-size: 14px; color: var(--muted-ink); line-height: 1.5; margin: 16px 0 0; }
+  .cb main { filter: url(#deutan); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- Approximates deuteranopia (the most common red–green colour blindness) -->
+  <filter id="deutan"><feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0"/></filter>
+</svg>
+
+<div class="wrap">
+  <div class="intro">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>Moodmates</div>
+    <h1 class="display">Mood palettes</h1>
+    <p>Exploring a red → yellow → green scale, where Rough is red, Okay is yellow and Great is green. Pick a palette and a tile style. Everything on this page updates, using a sample year of moods for you and Mochi.</p>
+  </div>
+
+  <div class="card controls" role="group" aria-label="Preview options">
+    <div class="control-row"><span class="k">Palette</span><div class="chips" id="paletteChips"></div></div>
+    <div class="control-row"><span class="k">Tiles</span><div class="chips" id="tileChips"></div></div>
+    <div class="control-row"><span class="k">Check</span><div class="chips"><button class="chip" id="cbToggle" aria-pressed="false">Colour-blind preview</button></div></div>
+  </div>
+
+  <main>
+    <section class="card">
+      <h2>The scale</h2>
+      <p class="sub" id="paletteNote"></p>
+      <div class="scale" id="scale"></div>
+    </section>
+
+    <section class="card">
+      <h2>Day tiles</h2>
+      <p class="sub">Top-left is you, bottom-right is Mochi.</p>
+      <div class="examples" id="examples"></div>
+    </section>
+
+    <section class="card">
+      <h2>A year of days</h2>
+      <p class="sub">Sample data: mostly in sync, with a few rough patches and split days.</p>
+      <div class="grid-scroll"><div class="year-grid" id="yearGrid"></div></div>
+    </section>
+
+    <section class="card">
+      <h2>All palettes side by side</h2>
+      <p class="sub">Tap a row to preview it above.</p>
+      <div class="compare" id="compare"></div>
+      <p class="note">Red and green are the hardest pair for people with red–green colour blindness (about 1 in 12 men). Turn on the colour-blind preview to check. The faces still change expression, so mood never relies on colour alone, but the year grid does.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+const PALETTES = [
+  { id: 'current', name: 'Original', note: 'The original palette, for comparison: cool blue → warm pink. Replaced by Clear steps.',
+    colors: ['#B9CBE4', '#D4C9EE', '#E8D9C8', '#F2DA9E', '#E9B9C7'] },
+  { id: 'garden', name: 'Garden', note: 'Soft pastels: blush, peach, butter, pistachio, mint. Closest to the current softness.',
+    colors: ['#F2B8B5', '#F6CDA8', '#F5E3A3', '#D3E5A8', '#A9D8B8'] },
+  { id: 'clay', name: 'Clay & sage', note: 'Muted and earthy: terracotta, apricot, wheat, olive, sage. Calmest and most editorial.',
+    colors: ['#E3A79B', '#EBC09A', '#EBD79A', '#C9D5A0', '#A7C7A5'] },
+  { id: 'sorbet', name: 'Sorbet', note: 'Brighter and more playful: strawberry, melon, lemon, lime, spearmint.',
+    colors: ['#F4A3A8', '#F8C291', '#F9E08B', '#C8E59A', '#8FD3B0'] },
+  { id: 'steps', name: 'Clear steps', note: 'Chosen for the app, with Hue blend tiles. Garden hues, but each step is a little deeper than the last (light blush → deep green), so the scale still reads for red–green colour-blind people.',
+    colors: ['#F3BDB6', '#F1C08F', '#E9CD6E', '#A8CB7E', '#6FAE8A'] },
+  { id: 'dusk', name: 'Eucalyptus dusk', note: 'Deeper tones: rose clay, amber, mustard, fern, eucalyptus. Strongest contrast on the off-white.',
+    colors: ['#D98C8C', '#E2AE85', '#E4CF86', '#B8CC8E', '#8DBB9A'] },
+];
+const TILES = [
+  { id: 'split', name: 'Split', css: (a, b) => `linear-gradient(135deg, ${a} 50%, ${b} 50%)` },
+  { id: 'gradient', name: 'Gradient', css: (a, b) => `linear-gradient(135deg, ${a} 22%, ${b} 78%)` },
+  { id: 'blend', name: 'Soft blend', css: (a, b) => `linear-gradient(135deg, ${a}, ${b})` },
+  // Blends in the OKLCH colour space, so red → green passes through warm yellow instead of muddy grey.
+  { id: 'hue', name: 'Hue blend', css: (a, b) => `linear-gradient(in oklch 135deg, ${a} 15%, ${b} 85%)` },
+];
+const MOODS = ['', 'Rough', 'Meh', 'Okay', 'Good', 'Great'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const $ = (id) => document.getElementById(id);
+
+let palette = PALETTES[1];
+let tile = TILES[1];
+const col = (lvl) => palette.colors[lvl - 1];
+const tileBg = (me, pet, p = palette) => tile.css(p.colors[me - 1], p.colors[pet - 1]);
+
+/* Same line faces as the app (dog ears for Mochi). */
+function face(level, isPet) {
+  const color = col(level);
+  const k = (level - 3) * 3.2;
+  const s = 'stroke="currentColor" stroke-width="1.3"';
+  const ears = isPet ? `<ellipse cx="7.5" cy="22" rx="4" ry="8.5" fill="${color}" ${s}/><ellipse cx="32.5" cy="22" rx="4" ry="8.5" fill="${color}" ${s}/>` : '';
+  const eyes = level === 1 ? `<path d="M13.5 20.5 l3 1.2 M26.5 20.5 l-3 1.2" ${s} stroke-linecap="round"/>`
+    : level === 5 ? `<path d="M13 21.5 q2 -2.6 4 0 M23 21.5 q2 -2.6 4 0" fill="none" ${s} stroke-linecap="round"/>`
+    : `<circle cx="15" cy="21" r="1.7" fill="currentColor"/><circle cx="25" cy="21" r="1.7" fill="currentColor"/>`;
+  const nose = isPet ? `<ellipse cx="20" cy="24.6" rx="1.6" ry="1.1" fill="currentColor"/>` : '';
+  return `<svg viewBox="0 0 40 40" aria-hidden="true" style="color:var(--ink)">${ears}<circle cx="20" cy="24" r="13" fill="${color}" ${s}/>${eyes}${nose}<path d="M14.5 29 Q20 ${29 + k} 25.5 29" fill="none" ${s} stroke-linecap="round"/></svg>`;
+}
+
+/* Deterministic sample year: a gentle random walk, the pet usually tracks you. */
+function sampleYear() {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const days = {};
+  let me = 4;
+  const end = new Date(2026, 11, 6);
+  for (let d = new Date(2026, 0, 1); d <= end; d.setDate(d.getDate() + 1)) {
+    if (rnd() < 0.14) continue; // skipped days
+    me = Math.min(5, Math.max(1, me + (rnd() < 0.5 ? -1 : 1) * (rnd() < 0.55 ? 1 : 0) + (me <= 2 && rnd() < 0.4 ? 1 : 0)));
+    let pet = me + Math.round((rnd() - 0.5) * 2);
+    if (rnd() < 0.07) pet = me <= 3 ? 5 : 1; // split day
+    days[`${d.getMonth()}-${d.getDate()}`] = { me, pet: Math.min(5, Math.max(1, pet)) };
+  }
+  return days;
+}
+const YEAR = sampleYear();
+const inSync = (e) => Math.abs(e.me - e.pet) <= 1;
+
+function chipRow(boxId, items, current, onPick, extra) {
+  const box = $(boxId);
+  box.innerHTML = '';
+  items.forEach((it) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip';
+    b.setAttribute('aria-pressed', it === current);
+    b.innerHTML = (extra ? extra(it) : '') + `<span>${it.name}</span>`;
+    b.onclick = () => { onPick(it); render(); };
+    box.appendChild(b);
+  });
+}
+
+function render() {
+  chipRow('paletteChips', PALETTES, palette, (p) => (palette = p),
+    (p) => `<span class="mini-scale" aria-hidden="true">${p.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`);
+  chipRow('tileChips', TILES, tile, (t) => (tile = t),
+    (t) => `<span class="mini-scale" aria-hidden="true"><i style="width:18px;height:18px;border-radius:5px;background:${t.css(palette.colors[4], palette.colors[0])}"></i></span>`);
+
+  $('paletteNote').textContent = palette.note;
+  $('scale').innerHTML = [1, 2, 3, 4, 5].map((l) => `
+    <div class="step">
+      <div class="swatch" style="background:${col(l)}"></div>
+      <div class="name">${l} · ${MOODS[l]}</div>
+      <div class="hex">${col(l)}</div>
+      <div class="faces">${face(l, false)}${face(l, true)}</div>
+    </div>`).join('');
+
+  const ex = [[5, 4, 'In sync'], [3, 3, 'Same mood'], [1, 5, 'Split day'], [2, 1, 'Rough together']];
+  $('examples').innerHTML = ex.map(([me, pet, label]) => `
+    <div class="ex">
+      <div class="tile-lg" style="background:${tileBg(me, pet)}"></div>
+      <div class="cap"><b>${label}</b><br><span>You ${MOODS[me]} · Mochi ${MOODS[pet]}</span></div>
+    </div>`).join('');
+
+  const g = $('yearGrid');
+  let html = '<div></div>';
+  for (let d = 1; d <= 31; d++) html += `<div class="day-head">${d % 5 === 0 || d === 1 ? d : ''}</div>`;
+  html += '<div class="m-sync">sync</div>';
+  for (let m = 0; m < 12; m++) {
+    html += `<div class="m-label">${MONTHS[m]}</div>`;
+    const dim = new Date(2026, m + 1, 0).getDate();
+    const logged = [];
+    for (let d = 1; d <= 31; d++) {
+      if (d > dim) { html += '<div class="cell blank"></div>'; continue; }
+      const e = YEAR[`${m}-${d}`];
+      const future = m === 11 && d > 6;
+      if (e) logged.push(e);
+      html += `<div class="cell${e ? ' logged' : ''}${future ? ' future' : ''}" ${e ? `style="background:${tileBg(e.me, e.pet)}" title="${MONTHS[m]} ${d}: you ${MOODS[e.me]}, Mochi ${MOODS[e.pet]}"` : ''}></div>`;
+    }
+    html += `<div class="m-sync">${logged.length ? Math.round(logged.filter(inSync).length / logged.length * 100) + '%' : '—'}</div>`;
+  }
+  g.innerHTML = html;
+
+  // Compact comparison: each palette with a 3-month strip (Jun–Aug) in the chosen tile style.
+  const box = $('compare');
+  box.innerHTML = '';
+  PALETTES.forEach((p) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'cmp-row';
+    b.setAttribute('aria-pressed', p === palette);
+    let strip = '';
+    for (let m = 5; m <= 7; m++) for (let d = 1; d <= 31; d++) {
+      const e = YEAR[`${m}-${d}`];
+      strip += `<i style="background:${e ? tileBg(e.me, e.pet, p) : 'var(--empty)'}"></i>`;
+    }
+    b.innerHTML = `<div class="nm">${p.name}<small>${p.id === 'current' ? 'blue → pink' : 'red → yellow → green'}</small></div>
+      <div class="sw5">${p.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</div>
+      <div class="strip">${strip}</div>`;
+    b.onclick = () => { palette = p; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    box.appendChild(b);
+  });
+}
+
+$('cbToggle').onclick = () => {
+  const on = document.body.classList.toggle('cb');
+  $('cbToggle').setAttribute('aria-pressed', on);
+};
+render();
+</script>
+</body>
+</html>
